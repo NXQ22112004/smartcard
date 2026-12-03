@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quản lý thẻ căng tin</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <div class="brand"><div class="brand-icon">▣</div><div><h1>Canteen Card Manager</h1><p>Hệ thống quản lý thẻ sinh viên</p></div></div>
+    <div class="connection"><span id="dot" class="dot"></span><span id="connectionText">Chưa kết nối</span></div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div><span class="eyebrow">SMART CARD CONTROL PANEL</span><h2>Quản lý thông tin thẻ</h2><p>Nhập, cập nhật và đọc dữ liệu trực tiếp từ Java Card bằng văn bản thông thường.</p></div>
+      <div class="chip-art">▦</div>
+    </section>
+
+    <section class="panel">
+      <div class="section-title"><div><h3>Kết nối đầu đọc</h3><p>Chọn đầu đọc PC/SC đang chạy JCVM</p></div><button class="btn light" id="refreshReaders">↻ Tải lại</button></div>
+      <div class="connect-row">
+        <select id="readerSelect"><option value="">Đang tải đầu đọc...</option></select>
+        <button class="btn primary" id="connectBtn">Kết nối và chọn applet</button>
+        <button class="btn danger" id="disconnectBtn">Ngắt kết nối</button>
+      </div>
+      <div id="readerHint" class="hint">Applet AID: 11 22 33 44 55 00 00</div>
+    </section>
+
+    <section class="grid">
+      <div class="panel">
+        <div class="section-title"><div><h3>Thông tin sinh viên</h3><p>Dữ liệu được ghi trực tiếp vào bộ nhớ thẻ</p></div><span class="tag">5 trường dữ liệu</span></div>
+        <form id="infoForm">
+          <label>Mã sinh viên<input name="studentID" maxlength="20" placeholder="Ví dụ: 22123456" required></label>
+          <label>Họ và tên<input name="studentName" maxlength="40" placeholder="Nhập họ tên" required></label>
+          <label>Số điện thoại<input name="phone" maxlength="15" placeholder="Ví dụ: 0912345678" required></label>
+          <label>Địa chỉ<input name="address" maxlength="60" placeholder="Nhập địa chỉ" required></label>
+          <label>Mã thẻ<input name="cardID" maxlength="20" placeholder="Ví dụ: CANTEEN001" required></label>
+          <div class="actions">
+            <button class="btn primary" type="submit">＋ Ghi thông tin lần đầu</button>
+            <button class="btn light" type="button" id="readBtn">↓ Đọc từ thẻ</button>
+          </div>
+          <p class="hint">Ghi lần đầu chỉ thực hiện khi thẻ chưa được khởi tạo. Việc ngắt kết nối không xóa dữ liệu.</p>
+        </form>
+      </div>
+
+      <div class="sidecol">
+        <div class="panel status-panel">
+          <div class="section-title"><div><h3>Trạng thái thẻ</h3><p>Thông tin đọc từ applet</p></div><button class="icon-btn" id="statusBtn" title="Làm mới">↻</button></div>
+          <div class="status-list">
+            <div><span>Đầu đọc</span><b id="sReader">Chưa kết nối</b></div>
+            <div><span>Thông tin</span><b id="sInit">—</b></div>
+            <div><span>PIN</span><b id="sPin">—</b></div>
+            <div><span>Số lần thử còn lại</span><b id="sTries">—</b></div>
+            <div><span>Trạng thái khóa</span><b id="sBlocked">—</b></div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="section-title"><div><h3>Xác thực PIN</h3><p>Mặc định ban đầu: 123456</p></div></div>
+          <form id="pinForm">
+            <label>Nhập PIN<input name="pin" type="password" inputmode="numeric" maxlength="6" placeholder="6 chữ số" required></label>
+            <button class="btn primary full" type="submit">Xác thực PIN</button>
+          </form>
+          <div class="subdivider"></div>
+          <h4>Đổi PIN</h4>
+          <form id="changePinForm">
+            <label>PIN hiện tại<input name="oldPin" type="password" maxlength="6" required></label>
+            <label>PIN mới<input name="newPin" type="password" maxlength="6" required></label>
+            <button class="btn light full" type="submit">Đổi PIN</button>
+          </form>
+        </div>
+        <div class="panel">
+          <h3>Mở khóa PIN</h3><p class="muted">Dùng mã quản trị demo đã khai báo trong applet.</p>
+          <form id="unblockForm">
+            <label>Mã quản trị<input name="adminKey" type="password" placeholder="ADMIN2026" required></label>
+            <button class="btn light full" type="submit">Mở khóa</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel log-panel">
+      <div class="section-title"><div><h3>Nhật ký thao tác</h3><p>Kết quả trao đổi với thẻ</p></div><button class="btn light" id="clearLog">Xóa nhật ký</button></div>
+      <div id="log" class="log"><div class="log-empty">Chưa có thao tác nào.</div></div>
+    </section>
+  </main>
+  <footer>Student Canteen Smart Card · Chạy cục bộ trên máy tính · Dữ liệu nằm trên Java Card</footer>
+</div>
+<div id="toast" class="toast"></div>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

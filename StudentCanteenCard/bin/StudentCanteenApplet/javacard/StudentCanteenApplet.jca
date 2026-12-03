@@ -1,0 +1,837 @@
+// converted by version 1.3
+// on Thu Nov 26 18:34:03 ICT 2026
+
+.package StudentCanteenApplet {
+	.aid 0x11:0x22:0x33:0x44:0x55:0x0;
+	.version 1.0;
+
+	.imports {
+		0xA0:0x0:0x0:0x0:0x62:0x1:0x1 1.2;		//javacard/framework
+	}
+
+	.applet {
+		0x11:0x22:0x33:0x44:0x55:0x0:0x0 StudentCanteenApplet;
+	}
+
+	.constantPool {
+		// 0
+		instanceFieldRef 0.9 StudentCanteenApplet/pin;
+		// 1
+		instanceFieldRef byte[] StudentCanteenApplet/studentID;
+		// 2
+		instanceFieldRef byte[] StudentCanteenApplet/studentName;
+		// 3
+		instanceFieldRef byte[] StudentCanteenApplet/phone;
+		// 4
+		instanceFieldRef byte[] StudentCanteenApplet/address;
+		// 5
+		instanceFieldRef byte[] StudentCanteenApplet/cardID;
+		// 6
+		instanceFieldRef byte[] StudentCanteenApplet/fieldLengths;
+		// 7
+		instanceFieldRef boolean StudentCanteenApplet/initialized;
+		// 8
+		classRef 0.9;		// javacard/framework/OwnerPIN
+		// 9
+		staticMethodRef 0.9.0(BB)V;		// javacard/framework/OwnerPIN.<init>(BB)V
+		// 10
+		virtualMethodRef 0.9.8([BSB)V;		// javacard/framework/OwnerPIN.update([BSB)V
+		// 11
+		virtualMethodRef 0.9.2()B;		// javacard/framework/OwnerPIN.getTriesRemaining()B
+		// 12
+		staticMethodRef 0.3.0()V;		// javacard/framework/Applet.<init>()V
+		// 13
+		virtualMethodRef 0.3.1()V;		// javacard/framework/Applet.register()V
+		// 14
+		classRef StudentCanteenApplet;
+		// 15
+		staticMethodRef StudentCanteenApplet/<init>()V;
+		// 16
+		virtualMethodRef 0.3.3()Z;		// javacard/framework/Applet.selectingApplet()Z
+		// 17
+		virtualMethodRef 0.10.1()[B;		// javacard/framework/APDU.getBuffer()[B
+		// 18
+		staticMethodRef 0.7.1(S)V;		// javacard/framework/ISOException.throwIt(S)V
+		// 19
+		staticMethodRef StudentCanteenApplet/setInfo(Ljavacard/framework/APDU;)V;
+			.descriptor	Ljavacard/framework/APDU;	0.10;
+
+		// 20
+		staticMethodRef StudentCanteenApplet/getInfo(Ljavacard/framework/APDU;)V;
+			.descriptor	Ljavacard/framework/APDU;	0.10;
+
+		// 21
+		staticMethodRef StudentCanteenApplet/updateInfo(Ljavacard/framework/APDU;)V;
+			.descriptor	Ljavacard/framework/APDU;	0.10;
+
+		// 22
+		staticMethodRef StudentCanteenApplet/verifyPIN(Ljavacard/framework/APDU;)V;
+			.descriptor	Ljavacard/framework/APDU;	0.10;
+
+		// 23
+		staticMethodRef StudentCanteenApplet/changePIN(Ljavacard/framework/APDU;)V;
+			.descriptor	Ljavacard/framework/APDU;	0.10;
+
+		// 24
+		staticMethodRef StudentCanteenApplet/getPINStatus(Ljavacard/framework/APDU;)V;
+			.descriptor	Ljavacard/framework/APDU;	0.10;
+
+		// 25
+		staticMethodRef StudentCanteenApplet/getCardStatus(Ljavacard/framework/APDU;)V;
+			.descriptor	Ljavacard/framework/APDU;	0.10;
+
+		// 26
+		staticMethodRef StudentCanteenApplet/unblockCard(Ljavacard/framework/APDU;)V;
+			.descriptor	Ljavacard/framework/APDU;	0.10;
+
+		// 27
+		virtualMethodRef 0.10.6()S;		// javacard/framework/APDU.setIncomingAndReceive()S
+		// 28
+		virtualMethodRef 0.10.3(S)S;		// javacard/framework/APDU.receiveBytes(S)S
+		// 29
+		staticMethodRef StudentCanteenApplet/receiveData(Ljavacard/framework/APDU;)S;
+			.descriptor	Ljavacard/framework/APDU;	0.10;
+
+		// 30
+		staticMethodRef StudentCanteenApplet/getMaxLength(B)S;
+		// 31
+		staticMethodRef StudentCanteenApplet/getField(B)[B;
+		// 32
+		staticMethodRef 0.16.1([BS[BSS)S;		// javacard/framework/Util.arrayCopy([BS[BSS)S
+		// 33
+		staticMethodRef StudentCanteenApplet/checkInitialized()V;
+		// 34
+		staticMethodRef StudentCanteenApplet/checkAuthenticated()V;
+		// 35
+		virtualMethodRef 0.10.8(SS)V;		// javacard/framework/APDU.setOutgoingAndSend(SS)V
+		// 36
+		staticMethodRef StudentCanteenApplet/isPINBlocked()Z;
+		// 37
+		virtualMethodRef 0.9.1([BSB)Z;		// javacard/framework/OwnerPIN.check([BSB)Z
+		// 38
+		virtualMethodRef 0.9.4()Z;		// javacard/framework/OwnerPIN.isValidated()Z
+		// 39
+		staticFieldRef byte[] StudentCanteenApplet/ADMIN_KEY;
+		// 40
+		staticMethodRef 0.16.0([BS[BSS)B;		// javacard/framework/Util.arrayCompare([BS[BSS)B
+		// 41
+		virtualMethodRef 0.9.6()V;		// javacard/framework/OwnerPIN.resetAndUnblock()V
+	}
+
+	.class public StudentCanteenApplet 0 extends 0.3 {		// extends javacard/framework/Applet
+
+		.fields {
+			private 0.9 pin 0;		// Ljavacard/framework/OwnerPIN;
+			private byte[] studentID 1;		// [B
+			private byte[] studentName 2;		// [B
+			private byte[] phone 3;		// [B
+			private byte[] address 4;		// [B
+			private byte[] cardID 5;		// [B
+			private byte[] fieldLengths 6;		// [B
+			private boolean initialized 7;		// Z
+			private static final byte CLA = -128;		// B
+			private static final byte INS_SET_INFO = 1;		// B
+			private static final byte INS_GET_INFO = 2;		// B
+			private static final byte INS_UPDATE_INFO = 3;		// B
+			private static final byte INS_VERIFY_PIN = 4;		// B
+			private static final byte INS_CHANGE_PIN = 5;		// B
+			private static final byte INS_PIN_STATUS = 6;		// B
+			private static final byte INS_CARD_STATUS = 7;		// B
+			private static final byte INS_UNBLOCK = 8;		// B
+			private static final byte MAX_TRIES = 5;		// B
+			private static final byte PIN_LENGTH = 6;		// B
+			private static final byte FIELD_COUNT = 5;		// B
+			private static final short MAX_INPUT = 200;		// S
+			private static final byte[] ADMIN_KEY = {65,68,77,73,78,50,48,50,54};		// [B
+		}
+
+		.publicMethodTable 7 {
+			equals(Ljava/lang/Object;)Z;
+			register()V;
+			register([BSB)V;
+			selectingApplet()Z;
+			deselect()V;
+			getShareableInterfaceObject(Ljavacard/framework/AID;B)Ljavacard/framework/Shareable;;
+			select()Z;
+			process(Ljavacard/framework/APDU;)V;
+		}
+
+		.packageMethodTable 0 {
+		}
+
+		.method private isPINBlocked()Z {
+			.stack 1;
+			.locals 0;
+
+				L0:	getfield_a_this 0;		// reference StudentCanteenApplet/StudentCanteenApplet.pin
+					invokevirtual 11;		// javacard/framework/OwnerPIN.getTriesRemaining()B
+					ifne L2;
+				L1:	sconst_1;
+					goto L3;
+				L2:	sconst_0;
+				L3:	sreturn;
+		}
+
+		.method protected <init>()V 0 {
+			.stack 5;
+			.locals 1;
+
+				L0:	aload_0;
+					invokespecial 12;		// javacard/framework/Applet.<init>()V
+					aload_0;
+					new 8;		// javacard/framework/OwnerPIN
+					dup;
+					sconst_5;
+					bspush 6;
+					invokespecial 9;		// javacard/framework/OwnerPIN.<init>(BB)V
+					putfield_a 0;		// reference StudentCanteenApplet/StudentCanteenApplet.pin
+					bspush 6;
+					newarray 11;
+					dup;
+					sconst_0;
+					bspush 49;
+					bastore;
+					dup;
+					sconst_1;
+					bspush 50;
+					bastore;
+					dup;
+					sconst_2;
+					bspush 51;
+					bastore;
+					dup;
+					sconst_3;
+					bspush 52;
+					bastore;
+					dup;
+					sconst_4;
+					bspush 53;
+					bastore;
+					dup;
+					sconst_5;
+					bspush 54;
+					bastore;
+					astore_1;
+				L1:	getfield_a_this 0;		// reference StudentCanteenApplet/StudentCanteenApplet.pin
+					aload_1;
+					sconst_0;
+					bspush 6;
+					invokevirtual 10;		// javacard/framework/OwnerPIN.update([BSB)V
+					aload_0;
+					bspush 20;
+					newarray 11;
+					putfield_a 1;		// reference StudentCanteenApplet/StudentCanteenApplet.studentID
+					aload_0;
+					bspush 40;
+					newarray 11;
+					putfield_a 2;		// reference StudentCanteenApplet/StudentCanteenApplet.studentName
+					aload_0;
+					bspush 15;
+					newarray 11;
+					putfield_a 3;		// reference StudentCanteenApplet/StudentCanteenApplet.phone
+					aload_0;
+					bspush 60;
+					newarray 11;
+					putfield_a 4;		// reference StudentCanteenApplet/StudentCanteenApplet.address
+					aload_0;
+					bspush 20;
+					newarray 11;
+					putfield_a 5;		// reference StudentCanteenApplet/StudentCanteenApplet.cardID
+					aload_0;
+					sconst_5;
+					newarray 11;
+					putfield_a 6;		// reference StudentCanteenApplet/StudentCanteenApplet.fieldLengths
+					aload_0;
+					sconst_0;
+					putfield_b 7;		// boolean StudentCanteenApplet/StudentCanteenApplet.initialized
+					aload_0;
+					invokevirtual 13;		// javacard/framework/Applet.register()V
+					return;
+		}
+
+		.method public static install([BSB)V 1 {
+			.stack 2;
+			.locals 0;
+
+				L0:	new 14;		// StudentCanteenApplet/StudentCanteenApplet
+					dup;
+					invokespecial 15;		// StudentCanteenApplet/StudentCanteenApplet.<init>()V
+					pop;
+					return;
+		}
+
+		.method public process(Ljavacard/framework/APDU;)V 7 {
+			.stack 2;
+			.locals 1;
+
+			.descriptor	Ljavacard/framework/APDU;	0.10;
+
+				L0:	aload_0;
+					invokevirtual 16;		// javacard/framework/Applet.selectingApplet()Z
+					ifeq L2;
+				L1:	return;
+				L2:	aload_1;
+					invokevirtual 17;		// javacard/framework/APDU.getBuffer()[B
+					astore_2;
+				L3:	aload_2;
+					sconst_0;
+					baload;
+					bspush -128;
+					if_scmpeq L5;
+				L4:	sspush 28160;
+					invokestatic 18;		// javacard/framework/ISOException.throwIt(S)V
+				L5:	aload_2;
+					sconst_1;
+					baload;
+					stableswitch L14 1 8 L6 L7 L8 L9 L10 L11 L12 L13;
+				L6:	aload_0;
+					aload_1;
+					invokespecial 19;		// StudentCanteenApplet/StudentCanteenApplet.setInfo(Ljavacard/framework/APDU;)V
+					goto L15;
+				L7:	aload_0;
+					aload_1;
+					invokespecial 20;		// StudentCanteenApplet/StudentCanteenApplet.getInfo(Ljavacard/framework/APDU;)V
+					goto L15;
+				L8:	aload_0;
+					aload_1;
+					invokespecial 21;		// StudentCanteenApplet/StudentCanteenApplet.updateInfo(Ljavacard/framework/APDU;)V
+					goto L15;
+				L9:	aload_0;
+					aload_1;
+					invokespecial 22;		// StudentCanteenApplet/StudentCanteenApplet.verifyPIN(Ljavacard/framework/APDU;)V
+					goto L15;
+				L10:	aload_0;
+					aload_1;
+					invokespecial 23;		// StudentCanteenApplet/StudentCanteenApplet.changePIN(Ljavacard/framework/APDU;)V
+					goto L15;
+				L11:	aload_0;
+					aload_1;
+					invokespecial 24;		// StudentCanteenApplet/StudentCanteenApplet.getPINStatus(Ljavacard/framework/APDU;)V
+					goto L15;
+				L12:	aload_0;
+					aload_1;
+					invokespecial 25;		// StudentCanteenApplet/StudentCanteenApplet.getCardStatus(Ljavacard/framework/APDU;)V
+					goto L15;
+				L13:	aload_0;
+					aload_1;
+					invokespecial 26;		// StudentCanteenApplet/StudentCanteenApplet.unblockCard(Ljavacard/framework/APDU;)V
+					goto L15;
+				L14:	sspush 27904;
+					invokestatic 18;		// javacard/framework/ISOException.throwIt(S)V
+				L15:	return;
+		}
+
+		.method private receiveData(Ljavacard/framework/APDU;)S {
+			.stack 3;
+			.locals 4;
+
+			.descriptor	Ljavacard/framework/APDU;	0.10;
+
+				L0:	aload_1;
+					invokevirtual 17;		// javacard/framework/APDU.getBuffer()[B
+					astore_2;
+				L1:	aload_2;
+					sconst_4;
+					baload;
+					sspush 255;
+					sand;
+					sstore_3;
+				L2:	aload_1;
+					invokevirtual 27;		// javacard/framework/APDU.setIncomingAndReceive()S
+					sstore 4;
+				L3:	sload 4;
+					sload_3;
+					if_scmpge L9;
+				L4:	aload_1;
+					sconst_5;
+					sload 4;
+					sadd;
+					invokevirtual 28;		// javacard/framework/APDU.receiveBytes(S)S
+					sstore 5;
+				L5:	sload 5;
+					ifgt L7;
+				L6:	sspush 26368;
+					invokestatic 18;		// javacard/framework/ISOException.throwIt(S)V
+				L7:	sload 4;
+					sload 5;
+					sadd;
+					sstore 4;
+				L8:	goto L3;
+				L9:	sload_3;
+					sreturn;
+		}
+
+		.method private getField(B)[B {
+			.stack 1;
+			.locals 0;
+
+				L0:	sload_1;
+					stableswitch L6 1 5 L1 L2 L3 L4 L5;
+				L1:	getfield_a_this 1;		// reference StudentCanteenApplet/StudentCanteenApplet.studentID
+					areturn;
+				L2:	getfield_a_this 2;		// reference StudentCanteenApplet/StudentCanteenApplet.studentName
+					areturn;
+				L3:	getfield_a_this 3;		// reference StudentCanteenApplet/StudentCanteenApplet.phone
+					areturn;
+				L4:	getfield_a_this 4;		// reference StudentCanteenApplet/StudentCanteenApplet.address
+					areturn;
+				L5:	getfield_a_this 5;		// reference StudentCanteenApplet/StudentCanteenApplet.cardID
+					areturn;
+				L6:	sspush 27270;
+					invokestatic 18;		// javacard/framework/ISOException.throwIt(S)V
+					aconst_null;
+					areturn;
+		}
+
+		.method private getMaxLength(B)S {
+			.stack 1;
+			.locals 0;
+
+				L0:	sload_1;
+					stableswitch L6 1 5 L1 L2 L3 L4 L5;
+				L1:	bspush 20;
+					sreturn;
+				L2:	bspush 40;
+					sreturn;
+				L3:	bspush 15;
+					sreturn;
+				L4:	bspush 60;
+					sreturn;
+				L5:	bspush 20;
+					sreturn;
+				L6:	sspush 27270;
+					invokestatic 18;		// javacard/framework/ISOException.throwIt(S)V
+					sconst_0;
+					sreturn;
+		}
+
+		.method private setInfo(Ljavacard/framework/APDU;)V {
+			.stack 5;
+			.locals 9;
+
+			.descriptor	Ljavacard/framework/APDU;	0.10;
+
+				L0:	getfield_b_this 7;		// boolean StudentCanteenApplet/StudentCanteenApplet.initialized
+					ifeq L2;
+				L1:	sspush 27013;
+					invokestatic 18;		// javacard/framework/ISOException.throwIt(S)V
+				L2:	aload_1;
+					invokevirtual 17;		// javacard/framework/APDU.getBuffer()[B
+					astore_2;
+				L3:	aload_0;
+					aload_1;
+					invokespecial 29;		// StudentCanteenApplet/StudentCanteenApplet.receiveData(Ljavacard/framework/APDU;)S
+					sstore_3;
+				L4:	sconst_5;
+					sstore 4;
+				L5:	sload 4;
+					sstore 5;
+				L6:	sconst_0;
+					sstore 6;
+				L7:	sconst_0;
+					sstore 7;
+				L8:	sload 7;
+					sload_3;
+					if_scmpgt L23;
+				L9:	sconst_0;
+					sstore 8;
+				L10:	sload 7;
+					sload_3;
+					if_scmpne L12;
+				L11:	sconst_1;
+					sstore 8;
+					goto L14;
+				L12:	aload_2;
+					sload 4;
+					sload 7;
+					sadd;
+					baload;
+					bspush 124;
+					if_scmpne L14;
+				L13:	sconst_1;
+					sstore 8;
+				L14:	sload 8;
+					ifeq L22;
+				L15:	sload 4;
+					sload 7;
+					sadd;
+					sload 5;
+					ssub;
+					sstore 9;
+				L16:	sload 6;
+					sconst_1;
+					sadd;
+					s2b;
+					sstore 6;
+					sload 6;
+					sconst_5;
+					if_scmpgt L19;
+				L17:	sload 9;
+					ifeq L19;
+				L18:	sload 9;
+					aload_0;
+					sload 6;
+					invokespecial 30;		// StudentCanteenApplet/StudentCanteenApplet.getMaxLength(B)S
+					if_scmple L20;
+				L19:	sspush 27264;
+					invokestatic 18;		// javacard/framework/ISOException.throwIt(S)V
+				L20:	aload_0;
+					sload 6;
+					invokespecial 31;		// StudentCanteenApplet/StudentCanteenApplet.getField(B)[B
+					astore 10;
+				L21:	aload_2;
+					sload 5;
+					aload 10;
+					sconst_0;
+					sload 9;
+					invokestatic 32;		// javacard/framework/Util.arrayCopy([BS[BSS)S
+					pop;
+					getfield_a_this 6;		// reference StudentCanteenApplet/StudentCanteenApplet.fieldLengths
+					sload 6;
+					sconst_1;
+					ssub;
+					sload 9;
+					s2b;
+					bastore;
+					sload 4;
+					sload 7;
+					sadd;
+					sconst_1;
+					sadd;
+					sstore 5;
+				L22:	sinc 7 1;
+					goto L8;
+				L23:	sload 6;
+					sconst_5;
+					if_scmpeq L25;
+				L24:	sspush 27264;
+					invokestatic 18;		// javacard/framework/ISOException.throwIt(S)V
+				L25:	aload_0;
+					sconst_1;
+					putfield_b 7;		// boolean StudentCanteenApplet/StudentCanteenApplet.initialized
+					sspush -28672;
+					invokestatic 18;		// javacard/framework/ISOException.throwIt(S)V
+					return;
+		}
+
+		.method private getInfo(Ljavacard/framework/APDU;)V {
+			.stack 5;
+			.locals 4;
+
+			.descriptor	Ljavacard/framework/APDU;	0.10;
+
+				L0:	aload_0;
+					invokespecial 33;		// StudentCanteenApplet/StudentCanteenApplet.checkInitialized()V
+					aload_0;
+					invokespecial 34;		// StudentCanteenApplet/StudentCanteenApplet.checkAuthenticated()V
+					aload_1;
+					invokevirtual 17;		// javacard/framework/APDU.getBuffer()[B
+					astore_2;
+				L1:	aload_2;
+					sconst_2;
+					baload;
+					sstore_3;
+				L2:	aload_0;
+					sload_3;
+					invokespecial 31;		// StudentCanteenApplet/StudentCanteenApplet.getField(B)[B
+					astore 4;
+				L3:	getfield_a_this 6;		// reference StudentCanteenApplet/StudentCanteenApplet.fieldLengths
+					sload_3;
+					sconst_1;
+					ssub;
+					baload;
+					sspush 255;
+					sand;
+					sstore 5;
+				L4:	aload 4;
+					sconst_0;
+					aload_2;
+					sconst_0;
+					sload 5;
+					invokestatic 32;		// javacard/framework/Util.arrayCopy([BS[BSS)S
+					pop;
+					aload_1;
+					sconst_0;
+					sload 5;
+					invokevirtual 35;		// javacard/framework/APDU.setOutgoingAndSend(SS)V
+					return;
+		}
+
+		.method private updateInfo(Ljavacard/framework/APDU;)V {
+			.stack 5;
+			.locals 4;
+
+			.descriptor	Ljavacard/framework/APDU;	0.10;
+
+				L0:	aload_0;
+					invokespecial 33;		// StudentCanteenApplet/StudentCanteenApplet.checkInitialized()V
+					aload_0;
+					invokespecial 34;		// StudentCanteenApplet/StudentCanteenApplet.checkAuthenticated()V
+					aload_1;
+					invokevirtual 17;		// javacard/framework/APDU.getBuffer()[B
+					astore_2;
+				L1:	aload_2;
+					sconst_2;
+					baload;
+					sstore_3;
+				L2:	aload_0;
+					aload_1;
+					invokespecial 29;		// StudentCanteenApplet/StudentCanteenApplet.receiveData(Ljavacard/framework/APDU;)S
+					sstore 4;
+				L3:	sload 4;
+					ifeq L5;
+				L4:	sload 4;
+					aload_0;
+					sload_3;
+					invokespecial 30;		// StudentCanteenApplet/StudentCanteenApplet.getMaxLength(B)S
+					if_scmple L6;
+				L5:	sspush 26368;
+					invokestatic 18;		// javacard/framework/ISOException.throwIt(S)V
+				L6:	aload_0;
+					sload_3;
+					invokespecial 31;		// StudentCanteenApplet/StudentCanteenApplet.getField(B)[B
+					astore 5;
+				L7:	aload_2;
+					sconst_5;
+					aload 5;
+					sconst_0;
+					sload 4;
+					invokestatic 32;		// javacard/framework/Util.arrayCopy([BS[BSS)S
+					pop;
+					getfield_a_this 6;		// reference StudentCanteenApplet/StudentCanteenApplet.fieldLengths
+					sload_3;
+					sconst_1;
+					ssub;
+					sload 4;
+					s2b;
+					bastore;
+					sspush -28672;
+					invokestatic 18;		// javacard/framework/ISOException.throwIt(S)V
+					return;
+		}
+
+		.method private verifyPIN(Ljavacard/framework/APDU;)V {
+			.stack 4;
+			.locals 4;
+
+			.descriptor	Ljavacard/framework/APDU;	0.10;
+
+				L0:	aload_1;
+					invokevirtual 17;		// javacard/framework/APDU.getBuffer()[B
+					astore_2;
+				L1:	aload_0;
+					aload_1;
+					invokespecial 29;		// StudentCanteenApplet/StudentCanteenApplet.receiveData(Ljavacard/framework/APDU;)S
+					sstore_3;
+				L2:	sload_3;
+					bspush 6;
+					if_scmpeq L4;
+				L3:	sspush 26368;
+					invokestatic 18;		// javacard/framework/ISOException.throwIt(S)V
+				L4:	aload_0;
+					invokespecial 36;		// StudentCanteenApplet/StudentCanteenApplet.isPINBlocked()Z
+					ifeq L6;
+				L5:	sspush 27011;
+					invokestatic 18;		// javacard/framework/ISOException.throwIt(S)V
+				L6:	getfield_a_this 0;		// reference StudentCanteenApplet/StudentCanteenApplet.pin
+					aload_2;
+					sconst_5;
+					sload_3;
+					s2b;
+					invokevirtual 37;		// javacard/framework/OwnerPIN.check([BSB)Z
+					sstore 4;
+				L7:	sload 4;
+					ifne L10;
+				L8:	sspush 25536;
+					getfield_a_this 0;		// reference StudentCanteenApplet/StudentCanteenApplet.pin
+					invokevirtual 11;		// javacard/framework/OwnerPIN.getTriesRemaining()B
+					sor;
+					sstore 5;
+				L9:	sload 5;
+					invokestatic 18;		// javacard/framework/ISOException.throwIt(S)V
+				L10:	sspush -28672;
+					invokestatic 18;		// javacard/framework/ISOException.throwIt(S)V
+					return;
+		}
+
+		.method private changePIN(Ljavacard/framework/APDU;)V {
+			.stack 4;
+			.locals 4;
+
+			.descriptor	Ljavacard/framework/APDU;	0.10;
+
+				L0:	aload_1;
+					invokevirtual 17;		// javacard/framework/APDU.getBuffer()[B
+					astore_2;
+				L1:	aload_0;
+					aload_1;
+					invokespecial 29;		// StudentCanteenApplet/StudentCanteenApplet.receiveData(Ljavacard/framework/APDU;)S
+					sstore_3;
+				L2:	sload_3;
+					bspush 12;
+					if_scmpeq L4;
+				L3:	sspush 26368;
+					invokestatic 18;		// javacard/framework/ISOException.throwIt(S)V
+				L4:	aload_0;
+					invokespecial 36;		// StudentCanteenApplet/StudentCanteenApplet.isPINBlocked()Z
+					ifeq L6;
+				L5:	sspush 27011;
+					invokestatic 18;		// javacard/framework/ISOException.throwIt(S)V
+				L6:	getfield_a_this 0;		// reference StudentCanteenApplet/StudentCanteenApplet.pin
+					aload_2;
+					sconst_5;
+					bspush 6;
+					invokevirtual 37;		// javacard/framework/OwnerPIN.check([BSB)Z
+					sstore 4;
+				L7:	sload 4;
+					ifne L10;
+				L8:	sspush 25536;
+					getfield_a_this 0;		// reference StudentCanteenApplet/StudentCanteenApplet.pin
+					invokevirtual 11;		// javacard/framework/OwnerPIN.getTriesRemaining()B
+					sor;
+					sstore 5;
+				L9:	sload 5;
+					invokestatic 18;		// javacard/framework/ISOException.throwIt(S)V
+				L10:	getfield_a_this 0;		// reference StudentCanteenApplet/StudentCanteenApplet.pin
+					aload_2;
+					bspush 11;
+					bspush 6;
+					invokevirtual 10;		// javacard/framework/OwnerPIN.update([BSB)V
+					sspush -28672;
+					invokestatic 18;		// javacard/framework/ISOException.throwIt(S)V
+					return;
+		}
+
+		.method private getPINStatus(Ljavacard/framework/APDU;)V {
+			.stack 3;
+			.locals 1;
+
+			.descriptor	Ljavacard/framework/APDU;	0.10;
+
+				L0:	aload_1;
+					invokevirtual 17;		// javacard/framework/APDU.getBuffer()[B
+					astore_2;
+				L1:	aload_2;
+					sconst_0;
+					getfield_a_this 0;		// reference StudentCanteenApplet/StudentCanteenApplet.pin
+					invokevirtual 11;		// javacard/framework/OwnerPIN.getTriesRemaining()B
+					bastore;
+					aload_2;
+					sconst_1;
+					getfield_a_this 0;		// reference StudentCanteenApplet/StudentCanteenApplet.pin
+					invokevirtual 38;		// javacard/framework/OwnerPIN.isValidated()Z
+					ifeq L3;
+				L2:	sconst_1;
+					goto L4;
+				L3:	sconst_0;
+				L4:	bastore;
+					aload_2;
+					sconst_2;
+					aload_0;
+					invokespecial 36;		// StudentCanteenApplet/StudentCanteenApplet.isPINBlocked()Z
+					ifeq L6;
+				L5:	sconst_1;
+					goto L7;
+				L6:	sconst_0;
+				L7:	bastore;
+					aload_1;
+					sconst_0;
+					sconst_3;
+					invokevirtual 35;		// javacard/framework/APDU.setOutgoingAndSend(SS)V
+					return;
+		}
+
+		.method private getCardStatus(Ljavacard/framework/APDU;)V {
+			.stack 3;
+			.locals 1;
+
+			.descriptor	Ljavacard/framework/APDU;	0.10;
+
+				L0:	aload_1;
+					invokevirtual 17;		// javacard/framework/APDU.getBuffer()[B
+					astore_2;
+				L1:	aload_2;
+					sconst_0;
+					getfield_b_this 7;		// boolean StudentCanteenApplet/StudentCanteenApplet.initialized
+					ifeq L3;
+				L2:	sconst_1;
+					goto L4;
+				L3:	sconst_0;
+				L4:	bastore;
+					aload_2;
+					sconst_1;
+					aload_0;
+					invokespecial 36;		// StudentCanteenApplet/StudentCanteenApplet.isPINBlocked()Z
+					ifeq L6;
+				L5:	sconst_1;
+					goto L7;
+				L6:	sconst_0;
+				L7:	bastore;
+					aload_1;
+					sconst_0;
+					sconst_2;
+					invokevirtual 35;		// javacard/framework/APDU.setOutgoingAndSend(SS)V
+					return;
+		}
+
+		.method private unblockCard(Ljavacard/framework/APDU;)V {
+			.stack 5;
+			.locals 2;
+
+			.descriptor	Ljavacard/framework/APDU;	0.10;
+
+				L0:	aload_1;
+					invokevirtual 17;		// javacard/framework/APDU.getBuffer()[B
+					astore_2;
+				L1:	aload_0;
+					aload_1;
+					invokespecial 29;		// StudentCanteenApplet/StudentCanteenApplet.receiveData(Ljavacard/framework/APDU;)S
+					sstore_3;
+				L2:	sload_3;
+					getstatic_a 39;		// reference StudentCanteenApplet/StudentCanteenApplet.ADMIN_KEY
+					arraylength;
+					if_scmpeq L4;
+				L3:	sspush 26368;
+					invokestatic 18;		// javacard/framework/ISOException.throwIt(S)V
+				L4:	aload_2;
+					sconst_5;
+					getstatic_a 39;		// reference StudentCanteenApplet/StudentCanteenApplet.ADMIN_KEY
+					sconst_0;
+					sload_3;
+					invokestatic 40;		// javacard/framework/Util.arrayCompare([BS[BSS)B
+					ifeq L6;
+				L5:	sspush 27010;
+					invokestatic 18;		// javacard/framework/ISOException.throwIt(S)V
+				L6:	getfield_a_this 0;		// reference StudentCanteenApplet/StudentCanteenApplet.pin
+					invokevirtual 41;		// javacard/framework/OwnerPIN.resetAndUnblock()V
+					sspush -28672;
+					invokestatic 18;		// javacard/framework/ISOException.throwIt(S)V
+					return;
+		}
+
+		.method private checkInitialized()V {
+			.stack 1;
+			.locals 0;
+
+				L0:	getfield_b_this 7;		// boolean StudentCanteenApplet/StudentCanteenApplet.initialized
+					ifne L2;
+				L1:	sspush 27013;
+					invokestatic 18;		// javacard/framework/ISOException.throwIt(S)V
+				L2:	return;
+		}
+
+		.method private checkAuthenticated()V {
+			.stack 1;
+			.locals 0;
+
+				L0:	getfield_a_this 0;		// reference StudentCanteenApplet/StudentCanteenApplet.pin
+					invokevirtual 38;		// javacard/framework/OwnerPIN.isValidated()Z
+					ifne L2;
+				L1:	sspush 27010;
+					invokestatic 18;		// javacard/framework/ISOException.throwIt(S)V
+				L2:	return;
+		}
+
+	}
+
+}
