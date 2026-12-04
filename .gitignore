@@ -1,0 +1,5 @@
+StudentCanteenCard/bin/
+__pycache__/
+*.pyc
+venv/
+.venv/

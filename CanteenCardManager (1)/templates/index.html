@@ -15,7 +15,7 @@
 
   <main>
     <section class="hero">
-      <div><span class="eyebrow">SMART CARD CONTROL PANEL</span><h2>Quản lý thông tin thẻ</h2><p>Nhập, cập nhật và đọc dữ liệu trực tiếp từ Java Card bằng văn bản thông thường.</p></div>
+      <div><span class="eyebrow">SMART CARD CONTROL PANEL</span><h2>Quản lý thẻ căng tin</h2><p>Phát hành thẻ có ảnh, xác thực PIN, mở khóa bằng PUK và đọc hồ sơ trực tiếp từ Java Card.</p></div>
       <div class="chip-art">▦</div>
     </section>
 
@@ -30,20 +30,63 @@
     </section>
 
     <section class="grid">
-      <div class="panel">
-        <div class="section-title"><div><h3>Thông tin sinh viên</h3><p>Dữ liệu được ghi trực tiếp vào bộ nhớ thẻ</p></div><span class="tag">5 trường dữ liệu</span></div>
-        <form id="infoForm">
-          <label>Mã sinh viên<input name="studentID" maxlength="20" placeholder="Ví dụ: 22123456" required></label>
-          <label>Họ và tên<input name="studentName" maxlength="40" placeholder="Nhập họ tên" required></label>
-          <label>Số điện thoại<input name="phone" maxlength="15" placeholder="Ví dụ: 0912345678" required></label>
-          <label>Địa chỉ<input name="address" maxlength="60" placeholder="Nhập địa chỉ" required></label>
-          <label>Mã thẻ<input name="cardID" maxlength="20" placeholder="Ví dụ: CANTEEN001" required></label>
-          <div class="actions">
-            <button class="btn primary" type="submit">＋ Ghi thông tin lần đầu</button>
-            <button class="btn light" type="button" id="readBtn">↓ Đọc từ thẻ</button>
+      <div>
+        <!-- F1 + F5: phat hanh the voi ho so 112 byte va anh -->
+        <div class="panel">
+          <div class="section-title"><div><h3>Phát hành thẻ</h3><p>Ghi hồ sơ, ảnh, PIN và PUK vào thẻ trắng</p></div><span class="tag" id="issueTag">Hồ sơ 112 byte + ảnh</span></div>
+          <form id="issueForm" autocomplete="off">
+            <div class="row2">
+              <label>Mã sinh viên<input name="studentId" maxlength="10" pattern="[A-Za-z0-9]{1,10}" placeholder="Ví dụ: CT060123" required></label>
+              <label>Số điện thoại<input name="phone" maxlength="10" pattern="[0-9]{9,10}" inputmode="numeric" placeholder="Ví dụ: 0912345678" required></label>
+            </div>
+            <label>Họ và tên<input name="fullName" placeholder="Nguyễn Văn An" required data-max="48"></label>
+            <div class="row2">
+              <label>Ngày sinh<input name="dob" type="date" required></label>
+              <label>Loại thẻ<select name="cardType"><option value="SV">Sinh viên</option><option value="CB">Cán bộ</option></select></label>
+            </div>
+            <div class="row2">
+              <label>Lớp<input name="classCode" placeholder="CT6A" required data-max="12"></label>
+              <label>Khoa<input name="faculty" placeholder="CNTT" required data-max="16"></label>
+            </div>
+            <label>Hạn thẻ<input name="expiry" type="date" required></label>
+            <div class="photo-row">
+              <div class="photo-box" id="photoPreview"><span>Chưa chọn ảnh</span></div>
+              <label class="photo-pick">Ảnh chân dung (không bắt buộc)
+                <input name="photoFile" id="photoFile" type="file" accept="image/*">
+                <span class="hint">Phần mềm tự nén còn 120×160, tối đa 8 KB, rồi ghi vào thẻ theo từng khối 240 byte.</span>
+              </label>
+            </div>
+            <div class="row2">
+              <label>PIN (6 chữ số)<input name="pin" type="password" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" required></label>
+              <label>Nhập lại PIN<input name="pin2" type="password" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" required></label>
+            </div>
+            <div class="actions"><button class="btn primary" type="submit" id="issueBtn">＋ Phát hành thẻ</button></div>
+            <p class="hint">Chỉ phát hành được khi thẻ đang ở trạng thái "Chưa phát hành". Sau khi phát hành, thẻ không nhận lệnh phát hành lại.</p>
+          </form>
+          <div class="puk-box" id="pukBox" hidden>
+            <b>Ghi lại PUK của thẻ</b>
+            <div class="puk" id="pukValue"></div>
+            <p>PUK chỉ hiện <b>một lần</b>, dùng để mở khóa khi chủ thẻ nhập sai PIN 3 lần. Phần mềm không lưu PUK.</p>
+            <button class="btn light" type="button" id="pukDone">Tôi đã ghi lại PUK</button>
           </div>
-          <p class="hint">Ghi lần đầu chỉ thực hiện khi thẻ chưa được khởi tạo. Việc ngắt kết nối không xóa dữ liệu.</p>
-        </form>
+        </div>
+
+        <!-- F5: doc ho so va anh tu the -->
+        <div class="panel">
+          <div class="section-title"><div><h3>Hồ sơ trên thẻ</h3><p>Đọc 112 byte hồ sơ và ảnh; cần nhập PIN trước</p></div><button class="btn light" id="readBtn">↓ Đọc hồ sơ</button></div>
+          <div class="profile-view">
+            <div class="photo-box" id="cardPhoto"><span>Chưa đọc</span></div>
+            <div class="status-list" id="profileList">
+              <div><span>Mã sinh viên</span><b data-k="studentId">—</b></div>
+              <div><span>Họ và tên</span><b data-k="fullName">—</b></div>
+              <div><span>Ngày sinh</span><b data-k="dob">—</b></div>
+              <div><span>Lớp · Khoa</span><b data-k="classFaculty">—</b></div>
+              <div><span>Số điện thoại</span><b data-k="phone">—</b></div>
+              <div><span>Loại thẻ</span><b data-k="cardType">—</b></div>
+              <div><span>Hạn thẻ</span><b data-k="expiry">—</b></div>
+            </div>
+          </div>
+        </div>
       </div>
 
       <div class="sidecol">
@@ -51,31 +94,35 @@
           <div class="section-title"><div><h3>Trạng thái thẻ</h3><p>Thông tin đọc từ applet</p></div><button class="icon-btn" id="statusBtn" title="Làm mới">↻</button></div>
           <div class="status-list">
             <div><span>Đầu đọc</span><b id="sReader">Chưa kết nối</b></div>
-            <div><span>Thông tin</span><b id="sInit">—</b></div>
+            <div><span>Mã thẻ</span><b id="sCardId">—</b></div>
+            <div><span>Trạng thái</span><b id="sState">—</b></div>
+            <div><span>Số lần nhập PIN còn lại</span><b id="sTries">—</b></div>
             <div><span>PIN</span><b id="sPin">—</b></div>
-            <div><span>Số lần thử còn lại</span><b id="sTries">—</b></div>
-            <div><span>Trạng thái khóa</span><b id="sBlocked">—</b></div>
+            <div><span>Ảnh trên thẻ</span><b id="sPhoto">—</b></div>
           </div>
         </div>
         <div class="panel">
-          <div class="section-title"><div><h3>Xác thực PIN</h3><p>Mặc định ban đầu: 123456</p></div></div>
+          <div class="section-title"><div><h3>Xác thực PIN</h3><p>PIN do chủ thẻ đặt khi phát hành; sai 3 lần thẻ bị khóa</p></div></div>
           <form id="pinForm">
-            <label>Nhập PIN<input name="pin" type="password" inputmode="numeric" maxlength="6" placeholder="6 chữ số" required></label>
+            <label>Nhập PIN<input name="pin" type="password" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="6 chữ số" required></label>
             <button class="btn primary full" type="submit">Xác thực PIN</button>
           </form>
           <div class="subdivider"></div>
           <h4>Đổi PIN</h4>
           <form id="changePinForm">
-            <label>PIN hiện tại<input name="oldPin" type="password" maxlength="6" required></label>
-            <label>PIN mới<input name="newPin" type="password" maxlength="6" required></label>
+            <label>PIN hiện tại<input name="oldPin" type="password" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" required></label>
+            <label>PIN mới<input name="newPin" type="password" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" required></label>
             <button class="btn light full" type="submit">Đổi PIN</button>
           </form>
         </div>
+        <!-- F4: mo khoa bang PUK rieng cua tung the -->
         <div class="panel">
-          <h3>Mở khóa PIN</h3><p class="muted">Dùng mã quản trị demo đã khai báo trong applet.</p>
-          <form id="unblockForm">
-            <label>Mã quản trị<input name="adminKey" type="password" placeholder="ADMIN2026" required></label>
-            <button class="btn light full" type="submit">Mở khóa</button>
+          <h3>Mở khóa bằng PUK</h3><p class="muted">Nhập PUK 8 số được cấp khi phát hành và đặt PIN mới. Sai PUK 5 lần thẻ bị vô hiệu.</p>
+          <form id="unblockForm" autocomplete="off">
+            <label>PUK (8 chữ số)<input name="puk" type="password" inputmode="numeric" maxlength="8" pattern="[0-9]{8}" required></label>
+            <label>PIN mới<input name="newPin" type="password" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" required></label>
+            <label>Nhập lại PIN mới<input name="newPin2" type="password" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" required></label>
+            <button class="btn light full" type="submit">Mở khóa và đặt PIN mới</button>
           </form>
         </div>
       </div>
@@ -84,6 +131,11 @@
     <section class="panel log-panel">
       <div class="section-title"><div><h3>Nhật ký thao tác</h3><p>Kết quả trao đổi với thẻ</p></div><button class="btn light" id="clearLog">Xóa nhật ký</button></div>
       <div id="log" class="log"><div class="log-empty">Chưa có thao tác nào.</div></div>
+    </section>
+
+    <section class="panel">
+      <div class="section-title"><div><h3>Nhật ký APDU</h3><p>Lệnh gửi (&gt;&gt;) và phản hồi (&lt;&lt;) dạng hex; PIN/PUK đã được che thành **</p></div><button class="btn light" id="apduRefresh">↻ Tải lại</button></div>
+      <pre id="apduLog" class="apdu-log">Chưa có lệnh nào.</pre>
     </section>
   </main>
   <footer>Student Canteen Smart Card · Chạy cục bộ trên máy tính · Dữ liệu nằm trên Java Card</footer>
