@@ -1,545 +1,340 @@
-
 package StudentCanteenApplet;
 
 import javacard.framework.*;
 
+/*
+ * StudentCanteenApplet - ban sua cho dot 1 (theo hop dong APDU muc 9.1 cua dac ta).
+ * Trang thai the: 00 CHUA_PHAT_HANH -> 01 HOAT_DONG -> 02 KHOA_PIN -> 03 VO_HIEU.
+ * Chu thich viet khong dau vi JCIDE bien dich voi ma hoa windows-1252.
+ */
 public class StudentCanteenApplet extends Applet {
 
-    private static final byte CLA = (byte) 0x80;
+    // ----- Lenh APDU (CLA = 0x80) -----
+    private static final byte CLA              = (byte) 0x80;
+    private static final byte INS_GET_STATUS   = (byte) 0x10;
+    private static final byte INS_ISSUE_INIT   = (byte) 0x11;
+    private static final byte INS_ISSUE_FINISH = (byte) 0x14;
+    private static final byte INS_VERIFY_PIN   = (byte) 0x20;
+    private static final byte INS_CHANGE_PIN   = (byte) 0x21;
+    private static final byte INS_UNBLOCK_PIN  = (byte) 0x22;
+    private static final byte INS_WRITE_DATA   = (byte) 0x30;
+    private static final byte INS_READ_DATA    = (byte) 0x31;
 
-    private static final byte INS_SET_INFO     = (byte) 0x01;
-    private static final byte INS_GET_INFO     = (byte) 0x02;
-    private static final byte INS_UPDATE_INFO  = (byte) 0x03;
-    private static final byte INS_VERIFY_PIN   = (byte) 0x04;
-    private static final byte INS_CHANGE_PIN   = (byte) 0x05;
-    private static final byte INS_PIN_STATUS   = (byte) 0x06;
-    private static final byte INS_CARD_STATUS  = (byte) 0x07;
-    private static final byte INS_UNBLOCK      = (byte) 0x08;
+    // ----- Trang thai the -----
+    private static final byte STATE_BLANK       = (byte) 0x00;
+    private static final byte STATE_ACTIVE      = (byte) 0x01;
+    private static final byte STATE_PIN_BLOCKED = (byte) 0x02;
+    private static final byte STATE_TERMINATED  = (byte) 0x03;
 
-    private static final byte MAX_TRIES = (byte) 5;
-    private static final byte PIN_LENGTH = (byte) 6;
+    // ----- Ma trang thai rieng -----
+    private static final short SW_BLOCKED = (short) 0x6983;
 
-    private static final byte FIELD_COUNT = (byte) 5;
+    // ----- Kich thuoc -----
+    private static final byte  PIN_TRIES   = (byte) 3;
+    private static final byte  PIN_LENGTH  = (byte) 6;
+    private static final byte  PUK_TRIES   = (byte) 5;
+    private static final byte  PUK_LENGTH  = (byte) 8;
+    private static final short CARD_ID_LEN = (short) 8;
+    private static final short PROFILE_LEN = (short) 112;   // 7 khoi AES 16 B
+    private static final short PHOTO_MAX   = (short) 8192;
+    private static final short BLOCK       = (short) 240;   // boi so 16, vua 1 APDU ngan
+    private static final short MAX_BLOCKS  = (short) 35;
 
-    private static final short MAX_INPUT = (short) 200;
+    private static final byte P1_PROFILE = (byte) 0x01;
+    private static final byte P1_PHOTO   = (byte) 0x02;
 
-    private OwnerPIN pin;
-
-    // Thong tin sinh vien
-    private byte[] studentID;
-    private byte[] studentName;
-    private byte[] phone;
-    private byte[] address;
-    private byte[] cardID;
-
-    // Do dai tung truong
-    private byte[] fieldLengths;
-
-    // Trang thai khoi tao thong tin
-    private boolean initialized;
-
-    // Ma quan tri demo: ADMIN2026
-    private static final byte[] ADMIN_KEY = {
-        'A','D','M','I','N','2','0','2','6'
-    };
-    private boolean isPINBlocked() {
-    return pin.getTriesRemaining() == 0;
-	};
+    // ----- Du lieu tren EEPROM (tao 1 lan trong constructor) -----
+    private final OwnerPIN pin;
+    private final OwnerPIN puk;
+    private final byte[] cardId;
+    private final byte[] profile;
+    private final byte[] photo;
+    private short photoLen;
+    private byte state;
+    private boolean secretsSet;   // da chay ISSUE_INIT
 
     protected StudentCanteenApplet() {
-
-        pin = new OwnerPIN(MAX_TRIES, PIN_LENGTH);
-
-        byte[] defaultPIN = {
-            '1','2','3','4','5','6'
-        };
-
-        pin.update(
-            defaultPIN,
-            (short) 0,
-            PIN_LENGTH
-        );
-
-        studentID = new byte[20];
-        studentName = new byte[40];
-        phone = new byte[15];
-        address = new byte[60];
-        cardID = new byte[20];
-
-        fieldLengths = new byte[5];
-
-        initialized = false;
-
+        pin = new OwnerPIN(PIN_TRIES, PIN_LENGTH);
+        puk = new OwnerPIN(PUK_TRIES, PUK_LENGTH);
+        cardId = new byte[CARD_ID_LEN];
+        profile = new byte[PROFILE_LEN];
+        photo = new byte[PHOTO_MAX];
+        photoLen = (short) 0;
+        state = STATE_BLANK;
+        secretsSet = false;
         register();
     }
 
-    public static void install(
-        byte[] bArray,
-        short bOffset,
-        byte bLength
-    ) {
+    public static void install(byte[] bArray, short bOffset, byte bLength) {
         new StudentCanteenApplet();
     }
 
-    public void process(APDU apdu) {
+    // Rut the hoac chon applet khac: bat buoc nhap lai PIN
+    public void deselect() {
+        pin.reset();
+        puk.reset();
+    }
 
+    public void process(APDU apdu) {
         if (selectingApplet()) {
             return;
         }
-
         byte[] buf = apdu.getBuffer();
-
         if (buf[ISO7816.OFFSET_CLA] != CLA) {
-            ISOException.throwIt(
-                ISO7816.SW_CLA_NOT_SUPPORTED
-            );
+            ISOException.throwIt(ISO7816.SW_CLA_NOT_SUPPORTED);
         }
-
         switch (buf[ISO7816.OFFSET_INS]) {
-
-            case INS_SET_INFO:
-                setInfo(apdu);
-                break;
-
-            case INS_GET_INFO:
-                getInfo(apdu);
-                break;
-
-            case INS_UPDATE_INFO:
-                updateInfo(apdu);
-                break;
-
-            case INS_VERIFY_PIN:
-                verifyPIN(apdu);
-                break;
-
-            case INS_CHANGE_PIN:
-                changePIN(apdu);
-                break;
-
-            case INS_PIN_STATUS:
-                getPINStatus(apdu);
-                break;
-
-            case INS_CARD_STATUS:
-                getCardStatus(apdu);
-                break;
-
-            case INS_UNBLOCK:
-                unblockCard(apdu);
-                break;
-
-            default:
-                ISOException.throwIt(
-                    ISO7816.SW_INS_NOT_SUPPORTED
-                );
+            case INS_GET_STATUS:   getStatus(apdu);   break;
+            case INS_ISSUE_INIT:   issueInit(apdu);   break;
+            case INS_ISSUE_FINISH: issueFinish(apdu); break;
+            case INS_VERIFY_PIN:   verifyPin(apdu);   break;
+            case INS_CHANGE_PIN:   changePin(apdu);   break;
+            case INS_UNBLOCK_PIN:  unblockPin(apdu);  break;
+            case INS_WRITE_DATA:   writeData(apdu);   break;
+            case INS_READ_DATA:    readData(apdu);    break;
+            default: ISOException.throwIt(ISO7816.SW_INS_NOT_SUPPORTED);
         }
     }
 
-    // Doc du lieu APDU
-    private short receiveData(APDU apdu) {
+    // ================= Tien ich =================
 
+    // Nhan du Lc byte, tra ve Lc
+    private short receiveAll(APDU apdu) {
         byte[] buf = apdu.getBuffer();
-
-        short len = (short)(
-            buf[ISO7816.OFFSET_LC] & 0xFF
-        );
-
-        short received = apdu.setIncomingAndReceive();
-
-        while (received < len) {
-
-            short count = apdu.receiveBytes(
-                (short)(
-                    ISO7816.OFFSET_CDATA + received
-                )
-            );
-
-            if (count <= 0) {
-                ISOException.throwIt(
-                    ISO7816.SW_WRONG_LENGTH
-                );
+        short lc = (short) (buf[ISO7816.OFFSET_LC] & 0xFF);
+        short got = apdu.setIncomingAndReceive();
+        while (got < lc) {
+            short n = apdu.receiveBytes((short) (ISO7816.OFFSET_CDATA + got));
+            if (n <= 0) {
+                ISOException.throwIt(ISO7816.SW_WRONG_LENGTH);
             }
-
-            received += count;
+            got = (short) (got + n);
         }
-
-        return len;
+        return lc;
     }
 
-    // Lay mang theo ma truong
-    private byte[] getField(byte field) {
-
-        switch (field) {
-
-            case 1:
-                return studentID;
-
-            case 2:
-                return studentName;
-
-            case 3:
-                return phone;
-
-            case 4:
-                return address;
-
-            case 5:
-                return cardID;
-
-            default:
-                ISOException.throwIt(
-                    ISO7816.SW_INCORRECT_P1P2
-                );
+    private void requireLength(short actual, short expected) {
+        if (actual != expected) {
+            ISOException.throwIt(ISO7816.SW_WRONG_LENGTH);
         }
-
-        return null;
     }
 
-    // Kiem tra do dai toi da
-    private short getMaxLength(byte field) {
-
-        switch (field) {
-
-            case 1:
-                return (short) 20;
-
-            case 2:
-                return (short) 40;
-
-            case 3:
-                return (short) 15;
-
-            case 4:
-                return (short) 60;
-
-            case 5:
-                return (short) 20;
-
-            default:
-                ISOException.throwIt(
-                    ISO7816.SW_INCORRECT_P1P2
-                );
-        }
-
-        return (short) 0;
-    }
-
-    // Khoi tao thong tin sinh vien mot lan
-    // Format: ID|Name|Phone|Address|CardID
-    private void setInfo(APDU apdu) {
-
-        if (initialized) {
-            ISOException.throwIt(
-                ISO7816.SW_CONDITIONS_NOT_SATISFIED
-            );
-        }
-
-        byte[] buf = apdu.getBuffer();
-
-        short len = receiveData(apdu);
-
-        short start = ISO7816.OFFSET_CDATA;
-        short fieldStart = start;
-
-        byte field = 0;
-
-        for (short i = 0; i <= len; i++) {
-
-            boolean separator = false;
-
-            if (i == len) {
-                separator = true;
-            } else if (buf[(short)(start + i)] == '|') {
-                separator = true;
-            }
-
-            if (separator) {
-
-                short fieldLen = (short)(
-                    start + i - fieldStart
-                );
-
-                field++;
-
-                if (field > FIELD_COUNT ||
-                    fieldLen == 0 ||
-                    fieldLen > getMaxLength(field)) {
-
-                    ISOException.throwIt(
-                        ISO7816.SW_WRONG_DATA
-                    );
-                }
-
-                byte[] destination = getField(field);
-
-                Util.arrayCopy(
-                    buf,
-                    fieldStart,
-                    destination,
-                    (short) 0,
-                    fieldLen
-                );
-
-                fieldLengths[(short)(field - 1)] =
-                    (byte) fieldLen;
-
-                fieldStart = (short)(
-                    start + i + 1
-                );
+    // Chi chap nhan chu so ASCII '0'..'9'
+    private void requireDigits(byte[] b, short off, short len) {
+        for (short i = 0; i < len; i++) {
+            byte c = b[(short) (off + i)];
+            if (c < (byte) '0' || c > (byte) '9') {
+                ISOException.throwIt(ISO7816.SW_WRONG_DATA);
             }
         }
-
-        if (field != FIELD_COUNT) {
-            ISOException.throwIt(
-                ISO7816.SW_WRONG_DATA
-            );
-        }
-
-        initialized = true;
-
-        ISOException.throwIt(
-            ISO7816.SW_NO_ERROR
-        );
     }
 
-    // Tra cuu thong tin
-    private void getInfo(APDU apdu) {
+    // Kiem PIN; sai thi tra 63Cx, sai lan cuoi thi khoa the va tra 6983
+    private void checkPinOrThrow(byte[] buf, short off) {
+        if (pin.getTriesRemaining() == 0) {
+            state = STATE_PIN_BLOCKED;
+            ISOException.throwIt(SW_BLOCKED);
+        }
+        if (!pin.check(buf, off, PIN_LENGTH)) {
+            byte left = pin.getTriesRemaining();
+            if (left == 0) {
+                state = STATE_PIN_BLOCKED;
+                ISOException.throwIt(SW_BLOCKED);
+            }
+            ISOException.throwIt((short) (0x63C0 | left));
+        }
+    }
 
-        checkInitialized();
-        checkAuthenticated();
+    // Quyen doc/ghi du lieu: dang phat hanh, hoac da phat hanh va da nhap PIN
+    private void requireDataAccess() {
+        if (state == STATE_BLANK && secretsSet) {
+            return;
+        }
+        if (state == STATE_ACTIVE) {
+            if (!pin.isValidated()) {
+                ISOException.throwIt(ISO7816.SW_SECURITY_STATUS_NOT_SATISFIED);
+            }
+            return;
+        }
+        if (state == STATE_PIN_BLOCKED) {
+            ISOException.throwIt(SW_BLOCKED);
+        }
+        ISOException.throwIt(ISO7816.SW_CONDITIONS_NOT_SATISFIED);
+    }
 
+    // ================= Lenh =================
+
+    // 80 10 00 00 0D -> cardId 8 | state 1 | so lan PIN con 1 | do dai anh 2 | PIN da xac thuc 1
+    private void getStatus(APDU apdu) {
         byte[] buf = apdu.getBuffer();
-
-        byte field = buf[ISO7816.OFFSET_P1];
-
-        byte[] source = getField(field);
-
-        short len = (short)(
-            fieldLengths[(short)(field - 1)] & 0xFF
-        );
-
-        Util.arrayCopy(
-            source,
-            (short) 0,
-            buf,
-            (short) 0,
-            len
-        );
-
-        apdu.setOutgoingAndSend(
-            (short) 0,
-            len
-        );
+        Util.arrayCopyNonAtomic(cardId, (short) 0, buf, (short) 0, CARD_ID_LEN);
+        buf[8] = state;
+        buf[9] = pin.getTriesRemaining();
+        Util.setShort(buf, (short) 10, photoLen);
+        buf[12] = pin.isValidated() ? (byte) 1 : (byte) 0;
+        apdu.setOutgoingAndSend((short) 0, (short) 13);
     }
 
-    // Cap nhat thong tin
-    private void updateInfo(APDU apdu) {
-
-        checkInitialized();
-        checkAuthenticated();
-
+    // 80 11 00 00 16 | cardId 8 | PIN 6 | PUK 8   (chi khi CHUA_PHAT_HANH)
+    private void issueInit(APDU apdu) {
+        if (state != STATE_BLANK) {
+            ISOException.throwIt(ISO7816.SW_CONDITIONS_NOT_SATISFIED);
+        }
         byte[] buf = apdu.getBuffer();
+        requireLength(receiveAll(apdu), (short) 22);
+        short off = ISO7816.OFFSET_CDATA;
+        requireDigits(buf, (short) (off + 8), PIN_LENGTH);
+        requireDigits(buf, (short) (off + 14), PUK_LENGTH);
 
-        byte field = buf[ISO7816.OFFSET_P1];
-
-        short len = receiveData(apdu);
-
-        if (len == 0 || len > getMaxLength(field)) {
-            ISOException.throwIt(
-                ISO7816.SW_WRONG_LENGTH
-            );
-        }
-
-        byte[] destination = getField(field);
-
-        Util.arrayCopy(
-            buf,
-            ISO7816.OFFSET_CDATA,
-            destination,
-            (short) 0,
-            len
-        );
-
-        fieldLengths[(short)(field - 1)] =
-            (byte) len;
-
-        ISOException.throwIt(
-            ISO7816.SW_NO_ERROR
-        );
+        JCSystem.beginTransaction();
+        Util.arrayCopy(buf, off, cardId, (short) 0, CARD_ID_LEN);
+        pin.update(buf, (short) (off + 8), PIN_LENGTH);
+        puk.update(buf, (short) (off + 14), PUK_LENGTH);
+        secretsSet = true;
+        JCSystem.commitTransaction();
     }
 
-    // Kiem tra PIN
-    private void verifyPIN(APDU apdu) {
+    // 80 14 00 00 [00] -> the sang HOAT_DONG; sau do khong phat hanh lai duoc
+    private void issueFinish(APDU apdu) {
+        if (state != STATE_BLANK || !secretsSet) {
+            ISOException.throwIt(ISO7816.SW_CONDITIONS_NOT_SATISFIED);
+        }
+        state = STATE_ACTIVE;
+    }
 
+    // 80 20 00 00 06 | PIN 6  -> 9000 / 63Cx / 6983
+    private void verifyPin(APDU apdu) {
+        if (state == STATE_PIN_BLOCKED) {
+            ISOException.throwIt(SW_BLOCKED);
+        }
+        if (state != STATE_ACTIVE) {
+            ISOException.throwIt(ISO7816.SW_CONDITIONS_NOT_SATISFIED);
+        }
         byte[] buf = apdu.getBuffer();
-
-        short len = receiveData(apdu);
-
-        if (len != PIN_LENGTH) {
-            ISOException.throwIt(
-                ISO7816.SW_WRONG_LENGTH
-            );
-        }
-
-        if (isPINBlocked()) {
-            ISOException.throwIt(
-                (short) 0x6983
-            );
-        }
-
-        boolean result = pin.check(
-            buf,
-            ISO7816.OFFSET_CDATA,
-            (byte) len
-        );
-
-        if (!result) {
-
-            short status = (short)(
-                0x63C0 | pin.getTriesRemaining()
-            );
-
-            ISOException.throwIt(status);
-        }
-
-        ISOException.throwIt(
-            ISO7816.SW_NO_ERROR
-        );
+        requireLength(receiveAll(apdu), PIN_LENGTH);
+        checkPinOrThrow(buf, ISO7816.OFFSET_CDATA);
     }
 
-    // Doi PIN: 6 byte PIN cu + 6 byte PIN moi
-    private void changePIN(APDU apdu) {
-
+    // 80 21 00 00 0C | PIN cu 6 | PIN moi 6  -> 9000 / 63Cx / 6983
+    private void changePin(APDU apdu) {
+        if (state == STATE_PIN_BLOCKED) {
+            ISOException.throwIt(SW_BLOCKED);
+        }
+        if (state != STATE_ACTIVE) {
+            ISOException.throwIt(ISO7816.SW_CONDITIONS_NOT_SATISFIED);
+        }
         byte[] buf = apdu.getBuffer();
-
-        short len = receiveData(apdu);
-
-        if (len != 12) {
-            ISOException.throwIt(
-                ISO7816.SW_WRONG_LENGTH
-            );
-        }
-
-        if (isPINBlocked()) {
-            ISOException.throwIt(
-                (short) 0x6983
-            );
-        }
-
-        boolean result = pin.check(
-            buf,
-            ISO7816.OFFSET_CDATA,
-            PIN_LENGTH
-        );
-
-        if (!result) {
-
-            short status = (short)(
-                0x63C0 | pin.getTriesRemaining()
-            );
-
-            ISOException.throwIt(status);
-        }
-
-        pin.update(
-            buf,
-            (short)(
-                ISO7816.OFFSET_CDATA + PIN_LENGTH
-            ),
-            PIN_LENGTH
-        );
-
-        ISOException.throwIt(
-            ISO7816.SW_NO_ERROR
-        );
+        requireLength(receiveAll(apdu), (short) 12);
+        short newOff = (short) (ISO7816.OFFSET_CDATA + PIN_LENGTH);
+        requireDigits(buf, newOff, PIN_LENGTH);
+        checkPinOrThrow(buf, ISO7816.OFFSET_CDATA);
+        pin.update(buf, newOff, PIN_LENGTH);   // update() xoa co da xac thuc: phai nhap lai PIN moi
     }
 
-    // Trang thai PIN
-    private void getPINStatus(APDU apdu) {
-
+    // 80 22 00 00 0E | PUK 8 | PIN moi 6  -> 9000 / 63Cx / 6983 (sai PUK 5 lan: VO_HIEU)
+    private void unblockPin(APDU apdu) {
+        if (state != STATE_ACTIVE && state != STATE_PIN_BLOCKED) {
+            ISOException.throwIt(ISO7816.SW_CONDITIONS_NOT_SATISFIED);
+        }
         byte[] buf = apdu.getBuffer();
+        requireLength(receiveAll(apdu), (short) 14);
+        short off = ISO7816.OFFSET_CDATA;
+        requireDigits(buf, (short) (off + PUK_LENGTH), PIN_LENGTH);
 
-        buf[0] = pin.getTriesRemaining();
-
-        buf[1] = pin.isValidated()
-            ? (byte) 1 : (byte) 0;
-
-        buf[2] = isPINBlocked()
-            ? (byte) 1 : (byte) 0;
-
-        apdu.setOutgoingAndSend(
-            (short) 0,
-            (short) 3
-        );
+        if (puk.getTriesRemaining() == 0) {
+            state = STATE_TERMINATED;
+            ISOException.throwIt(SW_BLOCKED);
+        }
+        if (!puk.check(buf, off, PUK_LENGTH)) {
+            byte left = puk.getTriesRemaining();
+            if (left == 0) {
+                state = STATE_TERMINATED;
+                ISOException.throwIt(SW_BLOCKED);
+            }
+            ISOException.throwIt((short) (0x63C0 | left));
+        }
+        JCSystem.beginTransaction();
+        pin.update(buf, (short) (off + PUK_LENGTH), PIN_LENGTH);  // dat PIN moi, tra so lan thu ve 3
+        state = STATE_ACTIVE;
+        JCSystem.commitTransaction();
+        puk.reset();
     }
 
-    // Trang thai the
-    private void getCardStatus(APDU apdu) {
-
+    // P1 = 01: ho so, Lc = 70 (112 B), P2 = 00
+    // P1 = 02: anh, P2 = so thu tu khoi, Lc <= F0 (240 B)
+    private void writeData(APDU apdu) {
+        requireDataAccess();
         byte[] buf = apdu.getBuffer();
+        byte p1 = buf[ISO7816.OFFSET_P1];
+        short block = (short) (buf[ISO7816.OFFSET_P2] & 0xFF);
+        short len = receiveAll(apdu);
 
-        buf[0] = initialized
-            ? (byte) 1 : (byte) 0;
-
-        buf[1] = isPINBlocked()
-            ? (byte) 1 : (byte) 0;
-
-        apdu.setOutgoingAndSend(
-            (short) 0,
-            (short) 2
-        );
+        if (p1 == P1_PROFILE) {
+            if (block != 0) {
+                ISOException.throwIt(ISO7816.SW_INCORRECT_P1P2);
+            }
+            requireLength(len, PROFILE_LEN);
+            Util.arrayCopy(buf, ISO7816.OFFSET_CDATA, profile, (short) 0, PROFILE_LEN);  // arrayCopy la nguyen tu
+            return;
+        }
+        if (p1 == P1_PHOTO) {
+            if (block >= MAX_BLOCKS) {                       // kiem truoc khi nhan de tranh tran short
+                ISOException.throwIt(ISO7816.SW_INCORRECT_P1P2);
+            }
+            if (len == 0 || len > BLOCK) {
+                ISOException.throwIt(ISO7816.SW_WRONG_LENGTH);
+            }
+            short off = (short) (block * BLOCK);
+            if ((short) (off + len) > PHOTO_MAX) {
+                ISOException.throwIt(ISO7816.SW_WRONG_DATA);
+            }
+            JCSystem.beginTransaction();
+            Util.arrayCopy(buf, ISO7816.OFFSET_CDATA, photo, off, len);
+            if (block == 0) {
+                photoLen = len;                              // khoi 0 = bat dau anh moi
+            } else if ((short) (off + len) > photoLen) {
+                photoLen = (short) (off + len);
+            }
+            JCSystem.commitTransaction();
+            return;
+        }
+        ISOException.throwIt(ISO7816.SW_INCORRECT_P1P2);
     }
 
-    // Mo khoa bang ma quan tri demo
-    private void unblockCard(APDU apdu) {
-
+    private void readData(APDU apdu) {
+        requireDataAccess();
         byte[] buf = apdu.getBuffer();
+        byte p1 = buf[ISO7816.OFFSET_P1];
+        short block = (short) (buf[ISO7816.OFFSET_P2] & 0xFF);
 
-        short len = receiveData(apdu);
-
-        if (len != ADMIN_KEY.length) {
-            ISOException.throwIt(
-                ISO7816.SW_WRONG_LENGTH
-            );
+        if (p1 == P1_PROFILE) {
+            if (block != 0) {
+                ISOException.throwIt(ISO7816.SW_INCORRECT_P1P2);
+            }
+            send(apdu, profile, (short) 0, PROFILE_LEN);
+            return;
         }
-
-        if (Util.arrayCompare(
-            buf,
-            ISO7816.OFFSET_CDATA,
-            ADMIN_KEY,
-            (short) 0,
-            len
-        ) != 0) {
-
-            ISOException.throwIt(
-                ISO7816.SW_SECURITY_STATUS_NOT_SATISFIED
-            );
+        if (p1 == P1_PHOTO) {
+            if (block >= MAX_BLOCKS) {
+                ISOException.throwIt(ISO7816.SW_INCORRECT_P1P2);
+            }
+            short off = (short) (block * BLOCK);
+            if (off >= photoLen) {
+                ISOException.throwIt(ISO7816.SW_INCORRECT_P1P2);
+            }
+            short len = (short) (photoLen - off);
+            if (len > BLOCK) {
+                len = BLOCK;
+            }
+            send(apdu, photo, off, len);
+            return;
         }
-
-        pin.resetAndUnblock();
-
-        ISOException.throwIt(
-            ISO7816.SW_NO_ERROR
-        );
+        ISOException.throwIt(ISO7816.SW_INCORRECT_P1P2);
     }
 
-    private void checkInitialized() {
-
-        if (!initialized) {
-            ISOException.throwIt(
-                ISO7816.SW_CONDITIONS_NOT_SATISFIED
-            );
-        }
-    }
-
-    private void checkAuthenticated() {
-
-        if (!pin.isValidated()) {
-
-            ISOException.throwIt(
-                ISO7816.SW_SECURITY_STATUS_NOT_SATISFIED
-            );
-        }
+    private void send(APDU apdu, byte[] src, short off, short len) {
+        apdu.setOutgoing();
+        apdu.setOutgoingLength(len);
+        apdu.sendBytesLong(src, off, len);
     }
 }
