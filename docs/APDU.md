@@ -1,6 +1,6 @@
 # Bảng APDU – Thẻ căn tin trường
 
-Phiên bản **1.0** (byte `10`). Đây là hợp đồng giữa applet và phần mềm. Muốn sửa phải báo cả nhóm, sửa cùng lúc
+Phiên bản **1.1** (byte `11`). Đây là hợp đồng giữa applet và phần mềm. Muốn sửa phải báo cả nhóm, sửa cùng lúc
 ba nơi (file này, `Commands.java`, `CanteenApplet.java`) và tăng `PROTOCOL_VERSION`.
 Test `ContractTest` so mã lệnh trong file này với code, lệch là báo lỗi.
 
@@ -21,43 +21,49 @@ Test `ContractTest` so mã lệnh trong file này với code, lệch là báo l�
 
 ## 2. Bảng lệnh
 
-Cột "Mảng": phần sẽ viết lệnh đó. **Mảng 1 đã chạy**; các lệnh khác thẻ trả `6D00` cho đến khi được viết.
+Cột "Có từ": **Nền** và **Đợt 1** đã chạy. Lệnh ghi đợt 2, đợt 3 chưa viết, thẻ trả `6D00`
+(riêng hai dòng WRITE_DATA của đợt 2 thẻ trả `6985`).
 
-| INS | Lệnh | Mảng | Điều kiện | Gửi | Nhận |
+| INS | Lệnh | Có từ | Điều kiện | Gửi | Nhận |
 |---|---|---|---|---|---|
-| `10` | GET_STATUS | **1** | luôn được | – | 17 byte, xem mục 3 |
-| `11` | ISSUE_INIT | **1** | thẻ trắng | cardId 8 · PIN 6 · PUK 8 | – |
-| `12` | SET_SCHOOL_KEY | **1** | thẻ trắng, đã INIT | modulus 128 · số mũ 1–4 | – |
-| `13` | GET_PUBLIC_KEY | **1** | đã INIT | – | modulus 128 · số mũ |
-| `14` | ISSUE_FINISH | **1** | thẻ trắng, đủ các bước | – | – |
-| `F0` | TERMINATE | **1** | đã phát hành | chữ ký trường 128 | – |
-| `20` | VERIFY_PIN | 2 | hoạt động | PIN 6 | – |
-| `21` | CHANGE_PIN | 2 | hoạt động | PIN cũ 6 · PIN mới 6 | – |
-| `22` | UNBLOCK_PIN | 2 | hoạt động hoặc khóa PIN | PUK 8 · PIN mới 6 | – |
-| `23` | LOGOUT | 2 | hoạt động | – | – |
-| `30` | WRITE_DATA P1=`01` | 3 | thẻ trắng | hồ sơ 112 | – |
-| `30` | WRITE_DATA P1=`01` | 3 | hoạt động, đã nhập PIN | hồ sơ 112 · chữ ký trường 128 | – |
-| `30` | WRITE_DATA P1=`02`, P2=khối 0–34 | 3 | thẻ trắng, hoặc đã nhập PIN | ảnh ≤ 240, chia hết cho 16 | – |
-| `30` | WRITE_DATA P1=`03` | 3 | như trên | tổng độ dài ảnh 2 | – |
-| `31` | READ_DATA P1=`01` | 3 | đã nhập PIN | – | hồ sơ 112 |
-| `31` | READ_DATA P1=`02`, P2=khối | 3 | đã nhập PIN | – | ảnh ≤ 240 |
-| `32` | SET_PHONE | 3 | đã nhập PIN | SĐT 10 | – |
-| `50` | INTERNAL_AUTH | 4 | đã phát hành | số ngẫu nhiên 16 | chữ ký thẻ 128 |
-| `40` | GET_BALANCE | 5 | đã nhập PIN | – | số dư 2 · đã chi hôm nay 2 · hạn mức 2 · ngày gần nhất 2 · counter 2 |
-| `41` | TOPUP | 5 | đã nhập PIN | tiền 2 · ngày 2 · counter 2 · nonce 8 · chữ ký trường 128 | số dư 2 · counter 2 · chữ ký thẻ 128 |
-| `42` | PAY | 5 | đã nhập PIN | tiền 2 · ngày 2 · nonce 8 | số dư 2 · counter 2 · chữ ký thẻ 128 |
-| `43` | GET_HISTORY | 5 | đã nhập PIN | – | tối đa 10 bản ghi × 16 |
-| `44` | SET_LIMIT | 5 | đã nhập PIN | hạn mức 2 (nâng thì thêm chữ ký trường 128) | – |
+| `10` | GET_STATUS | Nền | luôn được | – | 17 byte, xem mục 3 |
+| `11` | ISSUE_INIT | Nền | thẻ trắng | cardId 8 · PIN 6 · PUK 8 | – |
+| `12` | SET_SCHOOL_KEY | Nền | thẻ trắng, đã INIT | modulus 128 · số mũ 1–4 | – |
+| `13` | GET_PUBLIC_KEY | Nền | đã INIT | – | modulus 128 · số mũ |
+| `14` | ISSUE_FINISH | Nền | thẻ trắng, đủ các bước | – | – |
+| `F0` | TERMINATE | Nền | đã phát hành | chữ ký trường 128 | – |
+| `20` | VERIFY_PIN | **Đợt 1** | hoạt động | PIN 6 | – |
+| `21` | CHANGE_PIN | **Đợt 1** | hoạt động | PIN cũ 6 · PIN mới 6 | – |
+| `22` | UNBLOCK_PIN | **Đợt 1** | hoạt động hoặc khóa PIN | PUK 8 · PIN mới 6 | – |
+| `23` | LOGOUT | **Đợt 1** | hoạt động | – | – |
+| `30` | WRITE_DATA P1=`01` | **Đợt 1** | thẻ trắng, đã INIT | hồ sơ 112 | – |
+| `30` | WRITE_DATA P1=`02`, P2=khối 0–34 | **Đợt 1** | thẻ trắng, đã INIT, ghi lần lượt từ khối 0 | ảnh ≤ 240, chia hết cho 16 | – |
+| `30` | WRITE_DATA P1=`03` | **Đợt 1** | thẻ trắng, đã ghi đủ khối | tổng độ dài ảnh 2 | – |
+| `31` | READ_DATA P1=`01` | **Đợt 1** | đã nhập PIN | – | hồ sơ 112 |
+| `31` | READ_DATA P1=`02`, P2=khối | **Đợt 1** | đã nhập PIN | – | ảnh ≤ 240 |
+| `30` | WRITE_DATA P1=`01` | Đợt 2 | hoạt động, đã nhập PIN | hồ sơ 112 · chữ ký trường 128 | – |
+| `30` | WRITE_DATA ảnh khi thẻ hoạt động | Đợt 2 | đã nhập PIN, chốt ảnh kèm chữ ký trường | – | – |
+| `32` | SET_PHONE | Đợt 2 | đã nhập PIN | SĐT 10 | – |
+| `50` | INTERNAL_AUTH | Đợt 2 | đã phát hành | số ngẫu nhiên 16 | chữ ký thẻ 128 |
+| `40` | GET_BALANCE | Đợt 3 | đã nhập PIN | – | số dư 2 · đã chi hôm nay 2 · hạn mức 2 · ngày gần nhất 2 · counter 2 |
+| `41` | TOPUP | Đợt 3 | đã nhập PIN | tiền 2 · ngày 2 · counter 2 · nonce 8 · chữ ký trường 128 | số dư 2 · counter 2 · chữ ký thẻ 128 |
+| `42` | PAY | Đợt 3 | đã nhập PIN | tiền 2 · ngày 2 · nonce 8 | số dư 2 · counter 2 · chữ ký thẻ 128 |
+| `43` | GET_HISTORY | Đợt 3 | đã nhập PIN | – | tối đa 10 bản ghi × 16 |
+| `44` | SET_LIMIT | Đợt 3 | đã nhập PIN | hạn mức 2 (nâng thì thêm chữ ký trường 128) | – |
 
-Sau PAY và TOPUP thẻ tự hủy phiên PIN, nên giao dịch nào cũng phải nhập lại PIN.
+**Phiên PIN:** VERIFY_PIN đúng thì mở phiên. Phiên đóng khi rút thẻ, LOGOUT, nhập sai PIN, đổi PIN hoặc mở khóa
+bằng PUK. Sau PAY và TOPUP thẻ cũng tự đóng phiên, nên giao dịch nào cũng phải nhập lại PIN.
+
+**Lần sai cuối cùng** trả `63C0`; từ lần gọi sau trở đi mới trả `6983`. Sai PUK 5 lần thì thẻ vô hiệu, mọi lệnh
+PIN/PUK trả `6985`.
 
 ## 3. Phản hồi của GET_STATUS (17 byte)
 
 | Byte | Nội dung | Ví dụ |
 |---|---|---|
-| 0 | phiên bản bảng lệnh | `10` = 1.0 |
+| 0 | phiên bản bảng lệnh | `11` = 1.1 |
 | 1 | trạng thái: `00` trắng, `01` hoạt động, `02` khóa PIN, `03` vô hiệu | `01` |
-| 2 | bước phát hành đã xong: bit 0 = INIT, bit 1 = khóa trường, bit 2 = hồ sơ (mảng 3) | `03` |
+| 2 | bước phát hành đã xong: bit 0 = INIT, bit 1 = khóa trường, bit 2 = hồ sơ | `07` |
 | 3 | số lượt PIN còn lại | `03` |
 | 4 | số lượt PUK còn lại | `05` |
 | 5–6 | counter giao dịch | `00 00` |
@@ -72,11 +78,11 @@ Sau PAY và TOPUP thẻ tự hủy phiên PIN, nên giao dịch nào cũng phả
 | `63Cx` | sai PIN/PUK, còn x lần |
 | `6700` | sai độ dài |
 | `6982` | chưa nhập PIN |
-| `6983` | PIN/PUK đã bị khóa |
-| `6985` | sai trạng thái thẻ hoặc sai thứ tự phát hành |
-| `6A80` | dữ liệu sai (ví dụ PIN có chữ cái) |
+| `6983` | PIN đang bị khóa |
+| `6985` | sai trạng thái thẻ, sai thứ tự phát hành, hoặc khối ảnh gửi không liền mạch |
+| `6A80` | dữ liệu sai (PIN có chữ cái, chốt ảnh sai độ dài) |
 | `6A82` | thẻ không có applet này |
-| `6A86` | sai P1/P2 |
+| `6A86` | sai P1/P2, hoặc không có khối ảnh đó |
 | `6D00` | lệnh chưa hỗ trợ |
 | `6E00` | sai CLA |
 | `9401` | số dư không đủ |
@@ -106,7 +112,9 @@ Thẻ chỉ trả số dư, counter và chữ ký; phần mềm tự ghép lại
 ## 6. Bố cục dữ liệu trên thẻ
 
 **Hồ sơ, 112 byte (7 khối AES):** mã SV 10 · họ tên 48 · năm sinh 2 · tháng 1 · ngày 1 · lớp 12 · khoa 16 ·
-SĐT 10 · loại thẻ 1 (`01` SV, `02` CB) · hạn thẻ 2 · dự phòng 9. Chữ dùng UTF-8, thiếu thì đệm `00`.
+SĐT 10 · loại thẻ 1 (`01` SV, `02` CB) · hạn thẻ 2 · dự phòng 9. Chữ dùng UTF-8 dạng NFC, thiếu thì đệm `00`.
+
+**Đợt 1 lưu bản rõ.** Mọi độ dài đã là bội số 16 nên đợt 2 gắn AES vào không phải sửa bố cục.
 
 **Khối ví, 16 byte:** số dư 2 · đã chi hôm nay 2 · ngày gần nhất 2 · hạn mức ngày 2 · dự phòng 8.
 
@@ -118,7 +126,10 @@ mất hiệu lực, ghi xong hết mới gửi P1=`03` để chốt độ dài: 
 ## 7. Trình tự chuẩn
 
 **Phát hành:** SELECT → GET_STATUS (phải là trắng) → ISSUE_INIT → SET_SCHOOL_KEY → GET_PUBLIC_KEY →
-*(mảng 3: ghi hồ sơ, ảnh)* → ISSUE_FINISH. Đứt giữa chừng thì gửi lại từ ISSUE_INIT.
+WRITE_DATA hồ sơ → *(ảnh từng khối → chốt ảnh)* → ISSUE_FINISH. Đứt giữa chừng thì gửi lại từ ISSUE_INIT.
+Hồ sơ bắt buộc, ảnh thì không.
+
+**Xem hồ sơ:** SELECT → GET_STATUS (biết độ dài ảnh) → VERIFY_PIN → READ_DATA hồ sơ → READ_DATA từng khối ảnh.
 
 **Thanh toán:** SELECT → GET_STATUS → INTERNAL_AUTH → VERIFY_PIN → đọc hồ sơ và ảnh → *thu ngân xác nhận* → PAY.
 
@@ -133,6 +144,14 @@ mất hiệu lực, ghi xong hết mới gửi P1=`03` để chốt độ dài: 
 | Thêm nhãn 1 byte trước mọi dãy byte đem ký | chữ ký lệnh này không dùng lại cho lệnh khác |
 | Lỗi nghiệp vụ dùng `94xx` | bản cũ dùng chung `6982` cho "chưa nhập PIN" và "chữ ký sai", không phân biệt được |
 | Thêm LOGOUT, bước chốt ảnh | học từ MarketCard |
+| Đợt 1 chỉ ghi hồ sơ và ảnh lúc phát hành | nếu chỉ cần PIN, chủ thẻ tự thay ảnh rồi cho người khác mượn thẻ được |
 | Ảnh hiện **sau** khi nhập PIN | đọc ảnh cần PIN; đặc tả cũ viết ngược |
 | Khối ví thêm hạn mức ngày | thẻ phải tự chặn vượt hạn mức |
 | Bảng `transactions` cần cột `status`; `card_counter` để NULL cho đến khi CONFIRMED | dòng nạp tiền thất bại không chặn giao dịch kế tiếp |
+
+## 9. Lịch sử phiên bản
+
+| Phiên bản | Thay đổi |
+|---|---|
+| 1.0 (`10`) | phần nền: vòng đời thẻ, phát hành, vô hiệu |
+| 1.1 (`11`) | đợt 1: PIN, PUK, ghi/đọc hồ sơ và ảnh; phát hành bắt buộc có hồ sơ |

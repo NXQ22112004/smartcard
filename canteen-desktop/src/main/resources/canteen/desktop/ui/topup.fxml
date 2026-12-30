@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<!-- Màn dựng tĩnh cho báo cáo đợt 1: chưa có controller, dữ liệu là mẫu. Chạy thật ở đợt 3. -->
+<VBox xmlns:fx="http://javafx.com/fxml/1" styleClass="screen">
+    <Label text="Nạp tiền" styleClass="title"/>
+    <Label text="Màn dựng tĩnh, dữ liệu mẫu. Lệnh thật sẽ dùng: VERIFY_PIN, TOPUP có chữ ký của trường." styleClass="draft-note"/>
+    <HBox spacing="18">
+        <VBox spacing="10" minWidth="340" styleClass="card">
+            <Label text="Nguyễn Văn An" styleClass="result-name"/>
+            <Label text="CT070244 · CT7B" styleClass="hint"/>
+            <Label text="Số dư hiện tại: 175.000 đ" styleClass="row-total"/>
+            <Label text="Số tiền nạp"/>
+            <TextField text="200.000"/>
+            <HBox spacing="8">
+                <Button text="50.000"/>
+                <Button text="100.000"/>
+                <Button text="200.000"/>
+                <Button text="500.000"/>
+            </HBox>
+            <Button text="Nạp tiền" styleClass="primary"/>
+        </VBox>
+        <VBox spacing="8" styleClass="card">
+            <Label text="Biên nhận" styleClass="result-name"/>
+            <Label text="Nạp: 200.000 đ"/>
+            <Label text="Số dư mới: 375.000 đ"/>
+            <Label text="Giao dịch số: 12"/>
+            <Label text="Chữ ký của thẻ: hợp lệ"/>
+            <Button text="In biên nhận"/>
+        </VBox>
+    </HBox>
+</VBox>

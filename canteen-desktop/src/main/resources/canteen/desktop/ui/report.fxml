@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<!-- Màn dựng tĩnh cho báo cáo đợt 1: chưa có controller, dữ liệu là mẫu. Chạy thật ở đợt 3. -->
+<VBox xmlns:fx="http://javafx.com/fxml/1" styleClass="screen">
+    <Label text="Báo cáo" styleClass="title"/>
+    <Label text="Màn dựng tĩnh, dữ liệu mẫu. Số liệu thật lấy từ CSDL ở đợt 3." styleClass="draft-note"/>
+    <HBox spacing="14">
+        <VBox styleClass="tile">
+            <Label text="Doanh thu hôm nay" styleClass="hint"/>
+            <Label text="4.860.000 đ" styleClass="big-number"/>
+        </VBox>
+        <VBox styleClass="tile">
+            <Label text="Số giao dịch" styleClass="hint"/>
+            <Label text="137" styleClass="big-number"/>
+        </VBox>
+        <VBox styleClass="tile">
+            <Label text="Tiền nạp hôm nay" styleClass="hint"/>
+            <Label text="7.500.000 đ" styleClass="big-number"/>
+        </VBox>
+        <VBox styleClass="tile">
+            <Label text="Thẻ lệch counter" styleClass="hint"/>
+            <Label text="0" styleClass="big-number"/>
+        </VBox>
+    </HBox>
+    <VBox spacing="10" styleClass="card">
+        <Label text="Doanh thu 5 ngày gần nhất" styleClass="result-name"/>
+        <GridPane styleClass="form">
+            <Label text="29/11" GridPane.rowIndex="1"/>
+            <ProgressBar progress="0.75" prefWidth="420" styleClass="bar" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+            <Label text="3.920.000 đ" GridPane.columnIndex="2" GridPane.rowIndex="1"/>
+            <Label text="30/11" GridPane.rowIndex="2"/>
+            <ProgressBar progress="0.85" prefWidth="420" styleClass="bar" GridPane.columnIndex="1" GridPane.rowIndex="2"/>
+            <Label text="4.410.000 đ" GridPane.columnIndex="2" GridPane.rowIndex="2"/>
+            <Label text="01/12" GridPane.rowIndex="3"/>
+            <ProgressBar progress="0.82" prefWidth="420" styleClass="bar" GridPane.columnIndex="1" GridPane.rowIndex="3"/>
+            <Label text="4.275.000 đ" GridPane.columnIndex="2" GridPane.rowIndex="3"/>
+            <Label text="02/12" GridPane.rowIndex="4"/>
+            <ProgressBar progress="0.99" prefWidth="420" styleClass="bar" GridPane.columnIndex="1" GridPane.rowIndex="4"/>
+            <Label text="5.130.000 đ" GridPane.columnIndex="2" GridPane.rowIndex="4"/>
+            <Label text="03/12" GridPane.rowIndex="5"/>
+            <ProgressBar progress="0.93" prefWidth="420" styleClass="bar" GridPane.columnIndex="1" GridPane.rowIndex="5"/>
+            <Label text="4.860.000 đ" GridPane.columnIndex="2" GridPane.rowIndex="5"/>
+        </GridPane>
+    </VBox>
+</VBox>

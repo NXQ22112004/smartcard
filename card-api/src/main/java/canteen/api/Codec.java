@@ -3,6 +3,7 @@ package canteen.api;
 import java.io.ByteArrayOutputStream;
 import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
+import java.text.Normalizer;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
@@ -65,11 +66,15 @@ public final class Codec {
         return DAY_ZERO.plusDays(days);
     }
 
-    /** Chữ UTF-8 trong ô có độ dài cố định, thiếu thì đệm 00. */
+    /**
+     * Chữ UTF-8 trong ô có độ dài cố định, thiếu thì đệm 00. Chữ có dấu được gộp về một ký tự (NFC):
+     * chép từ vài phần mềm, "ế" là ba ký tự rời và tốn gấp đôi chỗ trên thẻ.
+     */
     static byte[] fixedText(String text, int length, String what) {
-        byte[] utf8 = text.getBytes(StandardCharsets.UTF_8);
+        byte[] utf8 = Normalizer.normalize(text, Normalizer.Form.NFC).getBytes(StandardCharsets.UTF_8);
         if (utf8.length > length) {
-            throw new IllegalArgumentException(what + " dài " + utf8.length + " byte, tối đa " + length);
+            throw new IllegalArgumentException(what + " quá dài: " + utf8.length + " byte, tối đa "
+                    + length + " (chữ có dấu tốn 2–3 byte)");
         }
         return Arrays.copyOf(utf8, length);
     }

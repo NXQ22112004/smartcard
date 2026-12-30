@@ -10,8 +10,8 @@ import java.util.Arrays;
  */
 public final class Commands {
 
-    /** Phiên bản 1.0 của bảng lệnh; phải trùng với byte đầu của GET_STATUS. */
-    public static final int PROTOCOL_VERSION = 0x10;
+    /** Phiên bản 1.1 của bảng lệnh; phải trùng với byte đầu của GET_STATUS. */
+    public static final int PROTOCOL_VERSION = 0x11;
 
     public static final byte[] PACKAGE_AID = Codec.unhex("F0 43 41 4E 54 45 45 4E");
     public static final byte[] APPLET_AID = Codec.unhex("F0 43 41 4E 54 45 45 4E 01");
@@ -97,7 +97,7 @@ public final class Commands {
         return write("WRITE_DATA hồ sơ", 0x30, 0x01, 0, profile.toBytes());
     }
 
-    /** Sửa hồ sơ khi thẻ đã hoạt động: phải có chữ ký của trường. */
+    /** Đợt 2: sửa hồ sơ khi thẻ đã hoạt động, phải có chữ ký của trường. */
     public static Command writeProfile(ProfileRecord profile, byte[] schoolSignature) {
         return write("WRITE_DATA hồ sơ", 0x30, 0x01, 0, Codec.concat(profile.toBytes(), signature(schoolSignature)));
     }

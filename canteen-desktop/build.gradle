@@ -1,0 +1,36 @@
+// Phần mềm máy tính (JavaFX). Chạy: gradlew :canteen-desktop:run, hoặc file .bat tạo bởi installDist.
+plugins {
+    id 'application'
+}
+
+// Mạng không vào được Maven Central: tải JavaFX SDK 17 trở lên về, giải nén rồi chạy
+//   gradlew ... -PjavafxLib=C:\javafx-sdk\lib
+def javafxLib = findProperty('javafxLib')
+def javafxVersion = '17.0.11'
+def javafxModules = ['base', 'graphics', 'controls', 'fxml']
+
+def os = org.gradle.internal.os.OperatingSystem.current()
+def arm = System.getProperty('os.arch') in ['aarch64', 'arm64']
+def platform = os.windows ? 'win' : os.macOsX ? (arm ? 'mac-aarch64' : 'mac') : (arm ? 'linux-aarch64' : 'linux')
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation project(':card-api')
+    implementation project(':card-link')
+    if (javafxLib) {
+        implementation files(javafxModules.collect { "$javafxLib/javafx.${it}.jar" })
+    } else {
+        javafxModules.each {
+            implementation("org.openjfx:javafx-$it:$javafxVersion:$platform") { transitive = false }
+        }
+    }
+    testImplementation project(':card-host')
+    testImplementation project(':card-applet')
+}
+
+application {
+    mainClass = 'canteen.desktop.Launcher'
+}

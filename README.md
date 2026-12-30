@@ -1,68 +1,87 @@
 # Thẻ căn tin trường (Smart Card)
 
 Đồ án môn Smart Card: thẻ căn tin vừa định danh sinh viên, vừa là ví điện tử.
-Hiện có **phần nền**: khung applet và vòng đời thẻ (mảng 1), tầng giao tiếp với thẻ (mảng 6).
+
+| Đợt | Nội dung | Tình trạng |
+|---|---|---|
+| Nền | bảng APDU, vòng đời thẻ, tầng giao tiếp với thẻ | xong |
+| **1** | **PIN, PUK, lưu hồ sơ và ảnh lên thẻ, giao diện JavaFX** | **xong**, xem [docs/DOT-1.md](docs/DOT-1.md) |
+| 2 | mã hóa AES, xác thực thẻ bằng RSA, CSDL | chưa làm |
+| 3 | ví tiền, bán hàng, báo cáo | mới có màn dựng tĩnh |
 
 | Thư mục | Nội dung | Chạy ở đâu |
 |---|---|---|
 | `card-applet/` | `CanteenApplet.java`, applet Java Card 2.2.2 | trong chip thẻ |
 | `card-api/` | bảng APDU viết bằng code, mã lỗi, đổi dữ liệu sang byte | máy tính |
-| `card-link/` | kết nối thẻ thật, JCIDE hoặc thẻ ảo; nhật ký APDU; phát hành thẻ; bảng điều khiển thử | máy tính |
+| `card-link/` | kết nối thẻ, nhật ký APDU, phát hành, PIN, hồ sơ; bảng điều khiển dòng lệnh | máy tính |
 | `card-host/` | tiến trình giữ nhiều thẻ ảo (jCardSim) | máy tính |
+| `canteen-desktop/` | phần mềm JavaFX: `service/` là nghiệp vụ, `ui/` là màn hình, file `.fxml` mở được bằng Scene Builder | máy tính |
 | `docs/APDU.md` | **hợp đồng** giữa applet và phần mềm, đọc trước khi viết code | |
-| `libs/` | thư viện đi kèm, không cần tải từ Maven | |
+| `libs/` | thư viện của phần thẻ, không cần tải | |
 
-## Chạy thử, không cần JCIDE
+## Chạy trên Windows, không cần JCIDE
 
-Cần JDK 17 trở lên. Lần đầu `gradlew` tự tải Gradle nên cần mạng.
+Cần **JDK 21** (17 cũng được; từ 25 trở lên thì Gradle 8.14 báo `Unsupported class file major version`).
+Lần đầu cần mạng để tải Gradle và JavaFX. Đặt dự án ở đường dẫn không dấu, không khoảng trắng.
+
+**Cách nhanh:** bấm đúp `chay-demo.bat`. Nó build rồi mở hai cửa sổ: hộp thẻ ảo và phần mềm.
+
+**Từng bước** trong PowerShell:
 
 ```powershell
-.\gradlew.bat test                  # chạy toàn bộ kiểm thử
+.\gradlew.bat test                 # 86 bài kiểm thử
+.\gradlew.bat installDist          # đóng gói, làm lại mỗi khi sửa code
+
+.\card-host\build\install\card-host\bin\card-host.bat                       # cửa sổ 1, để nguyên
+.\canteen-desktop\build\install\canteen-desktop\bin\canteen-desktop.bat     # cửa sổ 2
 ```
 
-Mở hai cửa sổ dòng lệnh (gõ `chcp 65001` trước để hiện đúng tiếng Việt):
+Trên phần mềm: chọn `the-A` → **Cắm thẻ** → **Điền dữ liệu mẫu** → đi hết 4 bước phát hành.
+
+**Bảng điều khiển dòng lệnh**, khi muốn gửi APDU bằng tay (gõ `chcp 65001` trước để hiện đúng tiếng Việt):
 
 ```powershell
-.\gradlew.bat -q --console=plain :card-host:run     # cửa sổ 1: giữ thẻ ảo, để nguyên
-.\gradlew.bat -q --console=plain :card-link:run     # cửa sổ 2: bảng điều khiển
+.\card-link\build\install\card-link\bin\card-link.bat
 ```
-
-Trong cửa sổ 2:
 
 ```
 cam the-A
-trangthai
 phathanh 1001 123456
-trangthai
-phathanh 1002 123456      (thẻ từ chối: đã phát hành)
-vohieu
+hoso                      (thẻ từ chối: chưa nhập PIN)
+pin 123456
+hoso
+gui 80 10 00 00 00
 ```
 
-Mỗi lệnh đều in APDU gửi đi và nhận về; PIN và PUK hiện thành `**`.
+Mạng chặn Maven Central thì tải JavaFX SDK về, giải nén rồi thêm `-PjavafxLib=C:\javafx-sdk\lib` vào lệnh `gradlew`.
 
 ## Chạy với JCIDE
 
-1. JCIDE: **File → New → Project**; package `canteen`, Package AID `F043414E5445454E`;
+1. **File → New → Project**, Java Card 2.2.2; package `canteen`, Package AID `F043414E5445454E`;
    applet `CanteenApplet`, Applet AID `F043414E5445454E01`.
 2. Thay nội dung file applet bằng `card-applet/src/main/java/canteen/CanteenApplet.java`.
-3. Bật **Enable PCSC Interface** trong phần cấu hình của JCIDE, rồi **Build** và **Run**.
-4. `.\gradlew.bat -q --console=plain :card-link:run --args="pcsc"`, sau đó gõ `ketnoi`, `trangthai`, `phathanh 1001 123456`.
+3. **Tool → IDE Options → Run/Debug → Configuration**, đánh dấu **Enable PCSC Interface**.
+4. **Build**, rồi **Run**. Chờ dòng `You can send apdu with PC/SC interface now` trong Debug Shell.
+5. Trên phần mềm, mở ô **Đầu đọc**, chọn `JAVACOS Virtual Contact Reader 0`, bấm **Kết nối**.
+   Với bảng điều khiển thì thêm `pcsc` vào cuối lệnh.
 
-Đầu đọc ảo của JCIDE có thể báo "không có thẻ" dù vẫn kết nối được, vì vậy hãy bấm kết nối trực tiếp,
-đừng chờ `CardWatcher` báo có thẻ.
+Mỗi lần bấm **Run** là một thẻ trắng mới. Tắt pyApduTool trước, vì nó giữ đầu đọc.
 
 ## Đã kiểm chứng
 
-- `gradlew test`: 44 kiểm thử, gồm chạy applet trên jCardSim, qua `javax.smartcardio`, và qua TCP với 8 đầu đọc cùng lúc.
-- Bộ chuyển đổi và kiểm tra CAP của Java Card Kit 2.2.2: 0 lỗi, 0 cảnh báo.
-- Thẻ tham chiếu `cref` 2.2.2 của Oracle: 28 bước phát hành và vô hiệu, có tắt nguồn hai lần. `cref` không có RSA-1024
+- 86 bài kiểm thử, có bài bấm nút trên giao diện thật đi trọn kịch bản demo đợt 1.
+- Bộ chuyển đổi và kiểm tra CAP của Java Card Kit 2.2.2: 0 lỗi, 0 cảnh báo, applet khoảng 5 KB.
+- Thẻ tham chiếu `cref` 2.2.2 của Oracle: 115 bước, 4 lần tắt nguồn giữa chừng. `cref` không có RSA-1024
   nên lần thử này dùng bản RSA-512.
-- **Chưa thử** trên JCIDE và thẻ JCOP thật.
+- Đầu đọc PC/SC ảo của hệ điều hành (Linux, vpcd): phát hành, PIN, đọc hồ sơ và ảnh, rút thẻ đột ngột.
+- **Chưa thử** trên Windows, JCIDE và thẻ JCOP thật.
 
 ## Điều cần biết khi viết tiếp
 
-- **Thêm lệnh cho mảng 2–5:** thêm `case` trong `process()`; lệnh phía máy tính đã có sẵn trong `Commands.java`.
-- **Mảng 3** ghi hồ sơ lúc phát hành: thêm bước `0x04` vào `STEPS_REQUIRED` để thẻ không thể hoạt động khi chưa có hồ sơ.
+- **Đợt 1 lưu hồ sơ dạng bản rõ** trên thẻ. Mọi độ dài đã là bội số 16 để đợt 2 gắn AES mà không sửa bố cục.
+- **Thêm lệnh:** thêm `case` trong `process()`; lệnh phía máy tính đã có sẵn trong `Commands.java`.
+- **Thêm màn hình:** một file `.fxml` và một controller nhận `AppModel`. Mọi việc chạm tới thẻ đi qua
+  `model.onCard(...)` để chạy trên luồng nền.
 - **jCardSim không hoàn tác giao dịch** (`abortTransaction` không trả dữ liệu cũ). Kịch bản "rút thẻ lúc đang trừ tiền"
   phải thử trên JCIDE.
 - **jCardSim gốc sinh khóa RSA giống nhau cho mọi thẻ**; bản trong `libs/` đã vá. Nên đặt `UNIQUE` cho cột `public_key`
@@ -72,4 +91,5 @@ Mỗi lệnh đều in APDU gửi đi và nhận về; PIN và PUK hiện thành
 
 ## Làm việc nhóm
 
-Mỗi người làm trên nhánh riêng, mở pull request vào `main`, một người khác xem và chạy `gradlew test` trước khi gộp.
+Mỗi người tách nhánh riêng từ `main`, mở pull request, một người khác xem và chạy `gradlew test` trước khi gộp.
+Muốn sửa bảng APDU phải báo cả nhóm và tăng số phiên bản.

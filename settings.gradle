@@ -1,2 +1,2 @@
 rootProject.name = 'the-can-tin'
-include 'card-applet', 'card-api', 'card-link', 'card-host'
+include 'card-applet', 'card-api', 'card-link', 'card-host', 'canteen-desktop'

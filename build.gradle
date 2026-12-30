@@ -1,4 +1,4 @@
-// Mọi thư viện nằm sẵn trong libs/, không cần tải gì từ Maven.
+// Thư viện của phần thẻ nằm sẵn trong libs/. Chỉ JavaFX (canteen-desktop) tải từ Maven Central ở lần build đầu.
 subprojects {
     apply plugin: 'java'
 

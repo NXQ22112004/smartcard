@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import canteen.desktop.ui.PinField?>
+<?import canteen.desktop.ui.PinPad?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.*?>
+<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="canteen.desktop.ui.IssueView" styleClass="screen">
+    <fx:define>
+        <ToggleGroup fx:id="types"/>
+    </fx:define>
+    <Label text="Phát hành thẻ" styleClass="title"/>
+    <HBox fx:id="steps" spacing="8">
+        <Label text="1  Thông tin" styleClass="step"/>
+        <Label text="2  Ảnh" styleClass="step"/>
+        <Label text="3  PIN" styleClass="step"/>
+        <Label text="4  Kết quả" styleClass="step"/>
+    </HBox>
+
+    <StackPane alignment="TOP_LEFT" styleClass="card">
+        <GridPane fx:id="infoPane" styleClass="form">
+            <columnConstraints>
+                <ColumnConstraints minWidth="90"/>
+                <ColumnConstraints prefWidth="250"/>
+                <ColumnConstraints minWidth="90"/>
+                <ColumnConstraints prefWidth="210"/>
+            </columnConstraints>
+            <Label text="Mã SV"/>
+            <TextField fx:id="studentId" promptText="CT070244" GridPane.columnIndex="1"/>
+            <Label text="Loại thẻ" GridPane.columnIndex="2"/>
+            <HBox spacing="16" alignment="CENTER_LEFT" GridPane.columnIndex="3">
+                <RadioButton fx:id="student" text="Sinh viên" toggleGroup="$types"/>
+                <RadioButton fx:id="staff" text="Cán bộ" toggleGroup="$types"/>
+            </HBox>
+            <Label text="Họ tên" GridPane.rowIndex="1"/>
+            <TextField fx:id="fullName" promptText="Nguyễn Văn An" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+            <Label text="Ngày sinh" GridPane.columnIndex="2" GridPane.rowIndex="1"/>
+            <TextField fx:id="birthDate" promptText="ngày/tháng/năm" GridPane.columnIndex="3" GridPane.rowIndex="1"/>
+            <Label text="Lớp" GridPane.rowIndex="2"/>
+            <TextField fx:id="className" promptText="CT7B" GridPane.columnIndex="1" GridPane.rowIndex="2"/>
+            <Label text="Khoa" GridPane.columnIndex="2" GridPane.rowIndex="2"/>
+            <ComboBox fx:id="faculty" editable="true" maxWidth="Infinity" GridPane.columnIndex="3" GridPane.rowIndex="2"/>
+            <Label text="SĐT" GridPane.rowIndex="3"/>
+            <TextField fx:id="phone" promptText="0912345678" GridPane.columnIndex="1" GridPane.rowIndex="3"/>
+            <Label text="Hạn thẻ" GridPane.columnIndex="2" GridPane.rowIndex="3"/>
+            <TextField fx:id="expiry" promptText="ngày/tháng/năm" GridPane.columnIndex="3" GridPane.rowIndex="3"/>
+            <Button text="Điền dữ liệu mẫu" onAction="#fillSample" GridPane.columnIndex="1" GridPane.rowIndex="4"/>
+        </GridPane>
+
+        <HBox fx:id="photoPane" spacing="24">
+            <StackPane styleClass="photo-frame" minWidth="184" minHeight="244" maxHeight="244">
+                <ImageView fx:id="preview" fitWidth="180" fitHeight="240" preserveRatio="true"/>
+            </StackPane>
+            <VBox spacing="10">
+                <Label text="Ảnh sẽ được cắt 3:4 và nén còn 120 × 160 điểm, tối đa 8 KB." wrapText="true"/>
+                <Label fx:id="photoInfo" wrapText="true"/>
+                <Button text="Chọn ảnh…" onAction="#choosePhoto"/>
+                <Button fx:id="rotate" text="Xoay 90°" onAction="#rotatePhoto"/>
+                <Button fx:id="removePhoto" text="Bỏ ảnh" onAction="#removePhoto"/>
+            </VBox>
+        </HBox>
+
+        <HBox fx:id="pinPane" spacing="32">
+            <VBox spacing="8" prefWidth="300">
+                <Label text="Đưa bàn phím cho chủ thẻ tự đặt PIN 6 số." wrapText="true"/>
+                <Label text="PIN mới"/>
+                <PinField fx:id="pin"/>
+                <Label text="Nhập lại PIN"/>
+                <PinField fx:id="again"/>
+            </VBox>
+            <PinPad fx:id="pad"/>
+        </HBox>
+
+        <VBox fx:id="resultPane" spacing="8">
+            <Label fx:id="resultName" styleClass="result-name"/>
+            <Label text="Mã thẻ"/>
+            <Label fx:id="resultId" styleClass="mono"/>
+            <Label text="PUK, dùng khi thẻ bị khóa PIN"/>
+            <Label fx:id="resultPuk" styleClass="puk"/>
+            <Label text="Hãy ghi lại PUK ngay. PUK chỉ hiện một lần, rời màn này là mất." styleClass="hint"/>
+        </VBox>
+    </StackPane>
+
+    <HBox spacing="10">
+        <Button fx:id="back" text="Quay lại" onAction="#back"/>
+        <Button fx:id="next" onAction="#next" styleClass="primary"/>
+    </HBox>
+</VBox>

@@ -9,6 +9,7 @@ public record CardStatus(int version, CardState state, int steps, int pinTries, 
     public static final int LENGTH = 17;
     public static final int STEP_INIT = 0x01;
     public static final int STEP_SCHOOL_KEY = 0x02;
+    public static final int STEP_PROFILE = 0x04;
 
     public static CardStatus parse(byte[] d) {
         if (d.length != LENGTH) {

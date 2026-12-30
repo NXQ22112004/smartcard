@@ -21,6 +21,7 @@ public final class CardSession implements AutoCloseable {
     private final CardService service;
     private final ApduLog log;
     private final ReentrantLock lock = new ReentrantLock();
+    private CardStatus lastStatus;
 
     private CardSession(CardService service, ApduLog log) {
         this.service = service;
@@ -99,10 +100,16 @@ public final class CardSession implements AutoCloseable {
     public CardStatus status() throws CardOpException {
         byte[] data = send(Commands.getStatus());
         try {
-            return CardStatus.parse(data);
+            lastStatus = CardStatus.parse(data);
+            return lastStatus;
         } catch (IllegalArgumentException e) {
             throw new CardOpException(Kind.INCOMPATIBLE, "Phản hồi trạng thái không đúng bảng lệnh", e);
         }
+    }
+
+    /** Trạng thái đọc được lần gần nhất, không gửi thêm lệnh. */
+    public CardStatus lastStatus() {
+        return lastStatus;
     }
 
     @Override

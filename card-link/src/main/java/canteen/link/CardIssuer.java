@@ -6,6 +6,7 @@ import canteen.api.CardState;
 import canteen.api.CardStatus;
 import canteen.api.Codec;
 import canteen.api.Commands;
+import canteen.api.ProfileRecord;
 import canteen.api.SignedMessages;
 import java.math.BigInteger;
 import java.security.GeneralSecurityException;
@@ -28,9 +29,15 @@ public final class CardIssuer {
     /**
      * Phát hành thẻ trắng, trả về khóa công khai của thẻ để lưu vào CSDL.
      * Lần trước bị ngắt giữa chừng thì cứ gọi lại: thẻ làm lại từ bước đầu.
+     *
+     * @param photo ảnh JPEG tối đa 8192 byte, mảng rỗng nếu không có ảnh
      */
-    public RSAPublicKey issue(byte[] cardId, char[] pin, char[] puk, RSAPublicKey schoolKey)
-            throws CardOpException {
+    public RSAPublicKey issue(byte[] cardId, char[] pin, char[] puk, RSAPublicKey schoolKey,
+                              ProfileRecord profile, byte[] photo) throws CardOpException {
+        profile.toBytes();   // dữ liệu sai thì báo ngay, trước khi động vào thẻ
+        if (photo.length > Commands.PHOTO_MAX) {
+            throw new IllegalArgumentException("Ảnh dài " + photo.length + " byte, tối đa " + Commands.PHOTO_MAX);
+        }
         return session.exclusive(() -> {
             if (session.status().state() != CardState.BLANK) {
                 throw new CardOpException(Kind.WRONG_STATE, "Thẻ này đã phát hành, hãy dùng thẻ trắng");
@@ -38,6 +45,7 @@ public final class CardIssuer {
             session.send(Commands.issueInit(cardId, pin, puk));
             session.send(Commands.setSchoolKey(schoolKey));
             RSAPublicKey cardKey = readPublicKey();
+            new ProfileService(session).write(profile, photo);
             session.send(Commands.issueFinish());
             return cardKey;
         });

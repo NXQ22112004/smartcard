@@ -28,11 +28,12 @@ public final class CardHost implements AutoCloseable {
     private final ServerSocket server;
     private final Map<String, VirtualCard> tray = new TreeMap<>();
     private final Set<Socket> clients = ConcurrentHashMap.newKeySet();
+    private final Thread acceptor;
 
     /** {@code port} = 0: tự chọn cổng trống (dùng khi kiểm thử). */
     public CardHost(int port) throws IOException {
         server = new ServerSocket(port, 50, InetAddress.getLoopbackAddress());
-        Thread acceptor = new Thread(this::acceptLoop, "card-host");
+        acceptor = new Thread(this::acceptLoop, "card-host");
         acceptor.start();
     }
 
@@ -74,9 +75,15 @@ public final class CardHost implements AutoCloseable {
         }
     }
 
+    /** Trả về khi cổng đã đóng hẳn: luồng đang đợi trong accept() còn giữ cổng mở thêm một chút. */
     @Override
     public void close() throws IOException {
         server.close();
+        try {
+            acceptor.join(2000);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
         for (Socket client : clients) {
             client.close();
         }
@@ -89,7 +96,8 @@ public final class CardHost implements AutoCloseable {
         }
     }
 
-    private void create(String name) {
+    /** Thêm một thẻ trắng vào khay. */
+    public void create(String name) {
         if (!CARD_NAME.matcher(name).matches()) {
             throw new IllegalArgumentException("Tên thẻ chỉ gồm chữ không dấu, số, - và _, tối đa 30 ký tự");
         }

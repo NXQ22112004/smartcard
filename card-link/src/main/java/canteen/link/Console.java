@@ -5,6 +5,7 @@ import canteen.api.CardOpException.Kind;
 import canteen.api.Codec;
 import canteen.api.Commands;
 import canteen.api.HostFrame;
+import canteen.api.ProfileRecord;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -15,10 +16,11 @@ import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.SecureRandom;
 import java.security.interfaces.RSAPublicKey;
+import java.time.LocalDate;
 import java.util.Arrays;
 
 /**
- * Bảng điều khiển để thử phần nền khi chưa có giao diện JavaFX.
+ * Bảng điều khiển để thử thẻ bằng dòng lệnh, không cần giao diện.
  * Tham số: {@code sim [cổng]} (mặc định) hoặc {@code pcsc [tên đầu đọc]}.
  */
 public final class Console {
@@ -31,10 +33,19 @@ public final class Console {
               rut                  rút thẻ ra (chỉ card-host)
               ketnoi               cấp nguồn và chọn applet
               trangthai            GET_STATUS
-              phathanh <số> <pin>  phát hành thẻ trắng, ví dụ: phathanh 1001 123456
+              phathanh <số> <pin>  phát hành thẻ trắng với hồ sơ mẫu, ví dụ: phathanh 1001 123456
+              pin <pin>            nhập PIN
+              doipin <cũ> <mới>    đổi PIN
+              mokhoa <puk> <pin>   mở khóa bằng PUK và đặt PIN mới
+              hoso                 đọc hồ sơ (phải nhập PIN trước)
+              dangxuat             đóng phiên PIN
               vohieu               vô hiệu hóa thẻ bằng chữ ký của trường
               gui <hex>            gửi APDU thô, ví dụ: gui 80 10 00 00 00
               thoat""";
+
+    private static final ProfileRecord SAMPLE = new ProfileRecord("CT070244", "Nguyễn Văn An",
+            LocalDate.of(2004, 11, 22), "CT7B", "CNTT", "0912345678",
+            ProfileRecord.Type.STUDENT, LocalDate.of(2028, 9, 30));
 
     private final CardService service;
     private final PrintStream out;
@@ -77,6 +88,24 @@ public final class Console {
                 }
                 case "trangthai" -> out.println(session().status());
                 case "phathanh" -> issue(argument(words, 1), argument(words, 2));
+                case "pin" -> {
+                    new PinService(session()).verify(secret(words, 1));
+                    out.println("PIN đúng.");
+                }
+                case "doipin" -> {
+                    new PinService(session()).change(secret(words, 1), secret(words, 2));
+                    out.println("Đã đổi PIN, hãy nhập lại bằng PIN mới.");
+                }
+                case "mokhoa" -> {
+                    new PinService(session()).unblock(secret(words, 1), secret(words, 2));
+                    out.println("Đã mở khóa, hãy nhập PIN mới.");
+                }
+                case "hoso" -> {
+                    ProfileService.CardHolder holder = new ProfileService(session()).read();
+                    out.println(holder.profile());
+                    out.println("Ảnh: " + holder.photo().length + " byte");
+                }
+                case "dangxuat" -> new PinService(session()).logout();
                 case "vohieu" -> {
                     new CardIssuer(session()).terminate(schoolKeys.getPrivate());
                     out.println("Thẻ đã bị vô hiệu vĩnh viễn.");
@@ -105,7 +134,7 @@ public final class Console {
         }
         char[] puk = randomDigits(Commands.PUK_LEN);
         RSAPublicKey cardKey = new CardIssuer(session()).issue(cardId, pin.toCharArray(), puk,
-                (RSAPublicKey) schoolKeys.getPublic());
+                (RSAPublicKey) schoolKeys.getPublic(), SAMPLE, new byte[0]);
         out.println("Đã phát hành. PUK (ghi lại, chỉ hiện một lần): " + new String(puk));
         out.println("Khóa công khai của thẻ: " + cardKey.getModulus().toString(16).substring(0, 32) + "...");
     }
@@ -142,6 +171,10 @@ public final class Console {
             throw new IllegalArgumentException("thiếu tham số, gõ 'giup' để xem cách dùng");
         }
         return words[index];
+    }
+
+    private static char[] secret(String[] words, int index) {
+        return argument(words, index).toCharArray();
     }
 
     private static CardService choose(String[] args) throws CardOpException {

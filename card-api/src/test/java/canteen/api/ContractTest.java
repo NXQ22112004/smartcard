@@ -118,6 +118,16 @@ public class ContractTest {
                 "ễ".repeat(17), AN.birthDate(), "", "", "", AN.type(), AN.expiry()).toBytes());
     }
 
+    /** Chữ chép từ vài phần mềm có dấu tách rời: "ễ" thành ba ký tự, dài hơn và không khớp khi so sánh. */
+    @Test
+    public void chuCoDauTachRoiDuocGopLai() {
+        String apart = java.text.Normalizer.normalize(AN.fullName(), java.text.Normalizer.Form.NFD);
+        assertFalse(apart.equals(AN.fullName()));
+        ProfileRecord typed = new ProfileRecord(AN.studentId(), apart, AN.birthDate(), AN.className(),
+                AN.faculty(), AN.phone(), AN.type(), AN.expiry());
+        assertArrayEquals(AN.toBytes(), typed.toBytes());
+    }
+
     @Test
     public void thongDiepKy() {
         assertEquals("58 00 00 00 00 00 00 03 E9 00 05", Codec.hex(SignedMessages.terminate(ID, 5)));
@@ -178,6 +188,8 @@ public class ContractTest {
             docs.put(row.group(2), row.group(1));
         }
         assertEquals(new java.util.TreeMap<>(code), new java.util.TreeMap<>(docs));
+        assertTrue("phiên bản ở đầu tài liệu", Files.readString(Path.of("../docs/APDU.md"))
+                .contains(String.format("(byte `%02X`)", Commands.PROTOCOL_VERSION)));
     }
 
     @Test

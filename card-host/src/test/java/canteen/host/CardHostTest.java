@@ -10,10 +10,13 @@ import canteen.api.CardOpException;
 import canteen.api.CardOpException.Kind;
 import canteen.api.CardState;
 import canteen.api.Codec;
+import canteen.api.ProfileRecord;
 import canteen.link.ApduLog;
 import canteen.link.CardIssuer;
 import canteen.link.CardSession;
 import canteen.link.CardWatcher;
+import canteen.link.PinService;
+import canteen.link.ProfileService;
 import canteen.link.SimCardService;
 import java.io.DataOutputStream;
 import java.net.InetAddress;
@@ -21,6 +24,7 @@ import java.net.Socket;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.interfaces.RSAPublicKey;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.BlockingQueue;
@@ -64,7 +68,12 @@ public class CardHostTest {
 
     private static RSAPublicKey issue(CardSession s, int id) throws CardOpException {
         return new CardIssuer(s).issue(Codec.unhex(String.format("%016X", id)), "123456".toCharArray(),
-                "87654321".toCharArray(), (RSAPublicKey) school.getPublic());
+                "87654321".toCharArray(), (RSAPublicKey) school.getPublic(), holder(id), new byte[id]);
+    }
+
+    private static ProfileRecord holder(int id) {
+        return new ProfileRecord("SV" + id, "Sinh viên " + id, LocalDate.of(2004, 11, 22), "CT7B", "CNTT",
+                "0912345678", ProfileRecord.Type.STUDENT, LocalDate.of(2028, 9, 30));
     }
 
     @Test
@@ -193,6 +202,10 @@ public class CardHostTest {
                         for (int k = 0; k < 20; k++) {
                             assertEquals(String.format("%016X", id), s.status().cardId());
                         }
+                        new PinService(s).verify("123456".toCharArray());
+                        ProfileService.CardHolder read = new ProfileService(s).read();
+                        assertEquals(holder(id), read.profile());
+                        assertEquals(id, read.photo().length);
                         return key;
                     }
                 }
