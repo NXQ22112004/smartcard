@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<!-- Màn dựng tĩnh cho báo cáo đợt 1: chưa có controller, dữ liệu là mẫu. Chạy thật ở đợt 3. -->
+<VBox xmlns:fx="http://javafx.com/fxml/1" styleClass="screen">
+    <Label text="Bán hàng" styleClass="title"/>
+    <Label text="Màn dựng tĩnh, dữ liệu mẫu. Lệnh thật sẽ dùng: VERIFY_PIN, READ_DATA, PAY." styleClass="draft-note"/>
+    <HBox spacing="18">
+        <TilePane hgap="10" vgap="10" prefColumns="3" HBox.hgrow="ALWAYS">
+            <Button text="Cơm gà&#10;30.000 đ" styleClass="dish"/>
+            <Button text="Cơm sườn&#10;35.000 đ" styleClass="dish"/>
+            <Button text="Bún chả&#10;35.000 đ" styleClass="dish"/>
+            <Button text="Phở bò&#10;40.000 đ" styleClass="dish"/>
+            <Button text="Mì xào&#10;25.000 đ" styleClass="dish"/>
+            <Button text="Bánh mì&#10;20.000 đ" styleClass="dish"/>
+            <Button text="Trà đá&#10;5.000 đ" styleClass="dish"/>
+            <Button text="Sữa chua&#10;10.000 đ" styleClass="dish"/>
+        </TilePane>
+        <VBox spacing="10" minWidth="290" styleClass="card">
+            <Label text="Giỏ hàng" styleClass="result-name"/>
+            <GridPane styleClass="form">
+                <columnConstraints>
+                    <ColumnConstraints minWidth="130"/>
+                    <ColumnConstraints minWidth="30"/>
+                    <ColumnConstraints minWidth="80" halignment="RIGHT"/>
+                </columnConstraints>
+                <Label text="Cơm gà"/>
+                <Label text="× 1" GridPane.columnIndex="1"/>
+                <Label text="30.000 đ" GridPane.columnIndex="2"/>
+                <Label text="Trà đá" GridPane.rowIndex="1"/>
+                <Label text="× 2" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+                <Label text="10.000 đ" GridPane.columnIndex="2" GridPane.rowIndex="1"/>
+            </GridPane>
+            <Separator/>
+            <Label text="Tổng: 40.000 đ" styleClass="row-total"/>
+            <Label text="Chủ thẻ: Nguyễn Văn An"/>
+            <Label text="Thu ngân đối chiếu ảnh trước khi thu tiền." styleClass="hint"/>
+            <Button text="Thanh toán bằng thẻ" styleClass="primary" maxWidth="Infinity"/>
+        </VBox>
+    </HBox>
+</VBox>

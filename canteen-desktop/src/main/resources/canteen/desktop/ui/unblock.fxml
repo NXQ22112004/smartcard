@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import canteen.desktop.ui.PinField?>
+<?import canteen.desktop.ui.PinPad?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="canteen.desktop.ui.UnblockView" styleClass="screen">
+    <Label text="Mở khóa bằng PUK" styleClass="title"/>
+    <HBox spacing="32" styleClass="card">
+        <VBox spacing="8" prefWidth="390">
+            <Label text="PUK 8 số"/>
+            <PinField fx:id="puk" digits="8"/>
+            <Label fx:id="tries" wrapText="true" styleClass="tries"/>
+            <Label text="PIN mới"/>
+            <PinField fx:id="newPin"/>
+            <Label text="Nhập lại PIN mới"/>
+            <PinField fx:id="again" onAction="#confirm"/>
+            <Button text="Mở khóa" onAction="#confirm" styleClass="primary"/>
+            <Label text="Đối chiếu giấy tờ của chủ thẻ trước khi mở khóa." wrapText="true" styleClass="hint"/>
+        </VBox>
+        <PinPad fx:id="pad"/>
+    </HBox>
+</VBox>

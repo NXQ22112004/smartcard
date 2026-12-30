@@ -1,0 +1,17 @@
+plugins {
+    id 'application'
+}
+
+dependencies {
+    implementation project(':card-api')
+    testImplementation project(':card-applet')
+    testImplementation files("$rootDir/libs/jcardsim-3.0.5-canteen.jar", "$rootDir/libs/bcprov-1.77.jar")
+}
+
+application {
+    mainClass = 'canteen.link.Console'
+}
+
+run {
+    standardInput = System.in
+}

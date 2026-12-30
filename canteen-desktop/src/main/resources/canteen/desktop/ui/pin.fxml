@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import canteen.desktop.ui.PinField?>
+<?import canteen.desktop.ui.PinPad?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="canteen.desktop.ui.PinView" styleClass="screen">
+    <Label text="Nhập PIN" styleClass="title"/>
+    <HBox spacing="32" styleClass="card">
+        <VBox spacing="10" prefWidth="300">
+            <Label text="PIN 6 số"/>
+            <PinField fx:id="pin" onAction="#confirm"/>
+            <Label fx:id="tries" styleClass="tries"/>
+            <Button text="Xác nhận" onAction="#confirm" styleClass="primary"/>
+            <Button fx:id="logout" text="Đăng xuất PIN" onAction="#logout"/>
+            <Label text="Sai 3 lần thì thẻ tự khóa. Bàn phím xáo vị trí mỗi lần mở để tránh nhìn trộm."
+                   wrapText="true" styleClass="hint"/>
+        </VBox>
+        <PinPad fx:id="pad"/>
+    </HBox>
+</VBox>

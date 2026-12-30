@@ -1,0 +1,5 @@
+// Bản chính thức nạp lên thẻ do JCIDE biên dịch. Ở đây chỉ biên dịch để chạy trên jCardSim.
+dependencies {
+    implementation files("$rootDir/libs/jcardsim-3.0.5-canteen.jar", "$rootDir/libs/bcprov-1.77.jar")
+    testImplementation project(':card-api')
+}

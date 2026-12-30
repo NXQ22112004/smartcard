@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<BorderPane xmlns:fx="http://javafx.com/fxml/1" fx:controller="canteen.desktop.ui.MainView"
+            stylesheets="@app.css" styleClass="app">
+    <fx:define>
+        <ToggleGroup fx:id="nav"/>
+    </fx:define>
+
+    <top>
+        <VBox styleClass="top">
+            <HBox spacing="10" alignment="CENTER_LEFT">
+                <Label text="Thẻ căn tin trường" styleClass="app-title"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Label text="Đầu đọc"/>
+                <ComboBox fx:id="readers" prefWidth="230"/>
+                <Button text="Kết nối" onAction="#connect"/>
+                <HBox fx:id="trayBox" spacing="8" alignment="CENTER_LEFT" styleClass="tray">
+                    <Label text="Khay thẻ ảo"/>
+                    <ComboBox fx:id="cards" prefWidth="120"/>
+                    <Button fx:id="insertButton" text="Cắm thẻ" onAction="#insert" styleClass="primary"/>
+                    <Button fx:id="ejectButton" text="Rút thẻ" onAction="#eject"/>
+                    <Button fx:id="newCardButton" text="Thêm thẻ trắng" onAction="#createCard"/>
+                </HBox>
+            </HBox>
+            <HBox spacing="12" alignment="CENTER_LEFT" minHeight="30">
+                <Label fx:id="state" styleClass="state"/>
+                <Label fx:id="detail"/>
+                <Label fx:id="pinBadge" text="Đã nhập PIN" styleClass="pin-open"/>
+                <ProgressIndicator fx:id="progress" prefWidth="22" prefHeight="22" maxWidth="22" maxHeight="22"/>
+            </HBox>
+        </VBox>
+    </top>
+
+    <left>
+        <VBox styleClass="nav" prefWidth="206" minWidth="206">
+            <Label text="QUẢN TRỊ" styleClass="nav-title"/>
+            <ToggleButton text="Phát hành thẻ" userData="issue" selected="true" toggleGroup="$nav" onAction="#open"/>
+            <ToggleButton text="Mở khóa bằng PUK" userData="unblock" toggleGroup="$nav" onAction="#open"/>
+            <ToggleButton text="Quản lý thẻ" userData="cards" toggleGroup="$nav" onAction="#open" styleClass="draft"/>
+            <ToggleButton text="Nạp tiền" userData="topup" toggleGroup="$nav" onAction="#open" styleClass="draft"/>
+            <ToggleButton text="Báo cáo" userData="report" toggleGroup="$nav" onAction="#open" styleClass="draft"/>
+            <Label text="THU NGÂN" styleClass="nav-title"/>
+            <ToggleButton text="Bán hàng" userData="pos" toggleGroup="$nav" onAction="#open" styleClass="draft"/>
+            <Label text="SINH VIÊN" styleClass="nav-title"/>
+            <ToggleButton text="Nhập PIN" userData="pin" toggleGroup="$nav" onAction="#open"/>
+            <ToggleButton text="Hồ sơ trên thẻ" userData="profile" toggleGroup="$nav" onAction="#open"/>
+            <ToggleButton text="Đổi PIN" userData="change-pin" toggleGroup="$nav" onAction="#open"/>
+            <ToggleButton text="Kiosk tra cứu" userData="kiosk" toggleGroup="$nav" onAction="#open" styleClass="draft"/>
+            <Region VBox.vgrow="ALWAYS"/>
+            <Label text="Mục chữ nghiêng là màn dựng tĩnh, chạy thật ở đợt 3." wrapText="true" styleClass="nav-note"/>
+        </VBox>
+    </left>
+
+    <center>
+        <SplitPane orientation="VERTICAL" dividerPositions="0.72">
+            <VBox styleClass="work">
+                <Label fx:id="notice" maxWidth="Infinity" wrapText="true" minHeight="38"/>
+                <ScrollPane fitToWidth="true" VBox.vgrow="ALWAYS" styleClass="plain">
+                    <StackPane fx:id="content" alignment="TOP_LEFT"/>
+                </ScrollPane>
+            </VBox>
+            <VBox styleClass="log-pane" minHeight="90">
+                <HBox spacing="12" alignment="CENTER_LEFT">
+                    <Label text="Nhật ký APDU" styleClass="log-title"/>
+                    <Label text="&gt;&gt; gửi xuống thẻ    &lt;&lt; thẻ trả lời    ** là PIN hoặc PUK đã che"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <CheckBox fx:id="fullLog" text="Hiện đủ byte"/>
+                    <Button text="Xóa" onAction="#clearLog"/>
+                </HBox>
+                <TextArea fx:id="log" editable="false" styleClass="log" VBox.vgrow="ALWAYS"/>
+            </VBox>
+        </SplitPane>
+    </center>
+</BorderPane>

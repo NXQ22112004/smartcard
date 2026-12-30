@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.*?>
+<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="canteen.desktop.ui.ProfileView" styleClass="screen">
+    <Label text="Hồ sơ trên thẻ" styleClass="title"/>
+    <HBox spacing="28" styleClass="card">
+        <StackPane styleClass="photo-frame" minWidth="184" minHeight="244" maxHeight="244">
+            <Label fx:id="noPhoto" styleClass="hint"/>
+            <ImageView fx:id="photo" fitWidth="180" fitHeight="240" preserveRatio="true"/>
+        </StackPane>
+        <VBox spacing="14">
+            <Label fx:id="fullName" styleClass="result-name"/>
+            <GridPane styleClass="form">
+                <columnConstraints>
+                    <ColumnConstraints minWidth="100"/>
+                    <ColumnConstraints minWidth="180"/>
+                </columnConstraints>
+                <Label text="Mã SV" styleClass="hint"/>
+                <Label fx:id="studentId" GridPane.columnIndex="1"/>
+                <Label text="Ngày sinh" styleClass="hint" GridPane.rowIndex="1"/>
+                <Label fx:id="birthDate" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+                <Label text="Lớp" styleClass="hint" GridPane.rowIndex="2"/>
+                <Label fx:id="className" GridPane.columnIndex="1" GridPane.rowIndex="2"/>
+                <Label text="Khoa" styleClass="hint" GridPane.rowIndex="3"/>
+                <Label fx:id="faculty" GridPane.columnIndex="1" GridPane.rowIndex="3"/>
+                <Label text="SĐT" styleClass="hint" GridPane.rowIndex="4"/>
+                <Label fx:id="phone" GridPane.columnIndex="1" GridPane.rowIndex="4"/>
+                <Label text="Loại thẻ" styleClass="hint" GridPane.rowIndex="5"/>
+                <Label fx:id="type" GridPane.columnIndex="1" GridPane.rowIndex="5"/>
+                <Label text="Hạn thẻ" styleClass="hint" GridPane.rowIndex="6"/>
+                <Label fx:id="expiry" GridPane.columnIndex="1" GridPane.rowIndex="6"/>
+            </GridPane>
+        </VBox>
+    </HBox>
+    <HBox spacing="12" alignment="CENTER_LEFT">
+        <Button fx:id="readButton" text="Đọc từ thẻ" onAction="#read" styleClass="primary"/>
+        <Label text="Đợt 1 dữ liệu trên thẻ chưa mã hóa; AES làm ở đợt 2." styleClass="hint"/>
+    </HBox>
+</VBox>

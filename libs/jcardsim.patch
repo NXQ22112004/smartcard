@@ -1,0 +1,13 @@
+diff --git a/src/main/java/com/licel/jcardsim/crypto/SecureRandomNullProvider.java b/src/main/java/com/licel/jcardsim/crypto/SecureRandomNullProvider.java
+index f4cca44..693a2f2 100644
+--- a/src/main/java/com/licel/jcardsim/crypto/SecureRandomNullProvider.java
++++ b/src/main/java/com/licel/jcardsim/crypto/SecureRandomNullProvider.java
+@@ -26,6 +26,8 @@ class SecureRandomNullProvider extends SecureRandom {
+     public SecureRandomNullProvider() {
+         super(new SecureRandomSpi() {
+             RandomGenerator engine = new DigestRandomGenerator(new SHA1Digest());
++            // the-can-tin: seed from the OS, otherwise every virtual card generates the same RSA key
++            { engine.addSeedMaterial(new SecureRandom().generateSeed(32)); }
+             @Override
+             protected void engineSetSeed(byte[] arg) {
+                 engine.addSeedMaterial(arg);
