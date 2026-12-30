@@ -1,0 +1,14 @@
+plugins {
+    id 'application'
+}
+
+dependencies {
+    implementation project(':card-api')
+    implementation project(':card-applet')
+    implementation files("$rootDir/libs/jcardsim-3.0.5-canteen.jar", "$rootDir/libs/bcprov-1.77.jar")
+    testImplementation project(':card-link')
+}
+
+application {
+    mainClass = 'canteen.host.CardHost'
+}
