@@ -10,8 +10,8 @@ import java.util.Arrays;
  */
 public final class Commands {
 
-    /** Phiên bản 1.1 của bảng lệnh; phải trùng với byte đầu của GET_STATUS. */
-    public static final int PROTOCOL_VERSION = 0x11;
+    /** Phiên bản 1.2 của bảng lệnh; phải trùng với byte đầu của GET_STATUS. */
+    public static final int PROTOCOL_VERSION = 0x12;
 
     public static final byte[] PACKAGE_AID = Codec.unhex("F0 43 41 4E 54 45 45 4E");
     public static final byte[] APPLET_AID = Codec.unhex("F0 43 41 4E 54 45 45 4E 01");
@@ -97,7 +97,7 @@ public final class Commands {
         return write("WRITE_DATA hồ sơ", 0x30, 0x01, 0, profile.toBytes());
     }
 
-    /** Đợt 2: sửa hồ sơ khi thẻ đã hoạt động, phải có chữ ký của trường. */
+    /** Sửa hồ sơ khi thẻ đã hoạt động: phải nhập PIN và có chữ ký của trường. */
     public static Command writeProfile(ProfileRecord profile, byte[] schoolSignature) {
         return write("WRITE_DATA hồ sơ", 0x30, 0x01, 0, Codec.concat(profile.toBytes(), signature(schoolSignature)));
     }
@@ -128,7 +128,17 @@ public final class Commands {
     }
 
     public static Command setPhone(String phone) {
-        return write("SET_PHONE", 0x32, 0, 0, Codec.fixedText(phone, ProfileRecord.PHONE_LEN, "SĐT"));
+        return write("SET_PHONE", 0x32, 0, 0, Codec.digits(phone.toCharArray(), ProfileRecord.PHONE_LEN, "SĐT"));
+    }
+
+    /** Chỉ để demo: đọc đúng những byte đang nằm trong EEPROM (IV 16 + hồ sơ đã mã hóa 112). */
+    public static Command readRawProfile() {
+        return read("READ_RAW hồ sơ", 0xF1, 0x01, 0);
+    }
+
+    /** Chỉ để demo: khối ảnh đã mã hóa. */
+    public static Command readRawPhotoBlock(int block) {
+        return read("READ_RAW ảnh", 0xF1, 0x02, block);
     }
 
     // ---- Mảng 4: xác thực thẻ ----

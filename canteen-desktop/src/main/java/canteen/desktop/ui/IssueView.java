@@ -4,6 +4,7 @@ import canteen.api.CardState;
 import canteen.api.CardStatus;
 import canteen.api.Commands;
 import canteen.api.ProfileRecord;
+import canteen.desktop.data.Student;
 import canteen.desktop.service.IssuanceService.IssuedCard;
 import canteen.desktop.service.PhotoCodec;
 import canteen.desktop.service.ProfileForm;
@@ -23,6 +24,7 @@ import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
 import javafx.stage.FileChooser;
+import javafx.util.StringConverter;
 
 /** Phát hành thẻ, 4 bước: thông tin, ảnh, PIN, kết quả. */
 public final class IssueView implements Views.Screen {
@@ -43,6 +45,7 @@ public final class IssueView implements Views.Screen {
     @FXML private Button back;
     @FXML private Button next;
 
+    @FXML private ComboBox<Student> picker;
     @FXML private TextField studentId;
     @FXML private TextField fullName;
     @FXML private TextField birthDate;
@@ -73,6 +76,22 @@ public final class IssueView implements Views.Screen {
     @FXML
     private void initialize() {
         faculty.getItems().setAll("CNTT", "ATTT", "ĐTVT");
+        picker.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(Student s) {
+                return s == null ? "" : s.studentId() + " · " + s.fullName();
+            }
+
+            @Override
+            public Student fromString(String text) {
+                return null;   // ô này chỉ để chọn, không gõ
+            }
+        });
+        picker.valueProperty().addListener((o, was, now) -> {
+            if (now != null) {
+                fill(now);
+            }
+        });
         pad.attach(pin, again);
         back.managedProperty().bind(back.visibleProperty());
         restart();
@@ -82,6 +101,7 @@ public final class IssueView implements Views.Screen {
         for (TextField field : List.of(studentId, fullName, birthDate, className, phone)) {
             field.clear();
         }
+        picker.setValue(null);
         faculty.setValue("CNTT");
         student.setSelected(true);
         expiry.setText(LocalDate.now().plusYears(4).format(ProfileForm.DATE));
@@ -91,13 +111,14 @@ public final class IssueView implements Views.Screen {
         go(0);
     }
 
-    @FXML
-    private void fillSample() {
-        studentId.setText("CT070244");
-        fullName.setText("Nguyễn Văn An");
-        birthDate.setText("22/11/2004");
-        className.setText("CT7B");
-        phone.setText("0912345678");
+    private void fill(Student s) {
+        studentId.setText(s.studentId());
+        fullName.setText(s.fullName());
+        birthDate.setText(s.birthDate().format(ProfileForm.DATE));
+        className.setText(s.className());
+        faculty.setValue(s.faculty());
+        phone.setText(s.phone());
+        (s.type() == ProfileRecord.Type.STAFF ? staff : student).setSelected(true);
     }
 
     // ---- Đi qua các bước ----
@@ -215,7 +236,7 @@ public final class IssueView implements Views.Screen {
         model.say("Đang phát hành, thẻ đang sinh khóa RSA. Đừng rút thẻ.");
         ProfileRecord owner = profile;
         byte[] picked = photo;
-        model.onCard(session -> model.issuance().issue(session, owner, picked, secret), this::showResult);
+        model.onCard(session -> model.backend().issuance().issue(session, owner, picked, secret), this::showResult);
     }
 
     private void showResult(IssuedCard card) {
@@ -231,6 +252,15 @@ public final class IssueView implements Views.Screen {
         if (step == 2) {
             pad.reset();
         }
+        if (step == 0 && picker.getValue() == null) {
+            loadStudents();
+        }
+    }
+
+    /** Đọc danh sách mỗi lần mở ô chọn, để thấy người vừa được thêm. */
+    private void loadStudents() {
+        model.background(() -> model.backendReady() ? model.backend().students().all() : List.<Student>of(),
+                found -> picker.getItems().setAll(found));
     }
 
     /** Rời màn hình thì xóa PIN đang gõ dở; PUK chỉ hiện một lần. */

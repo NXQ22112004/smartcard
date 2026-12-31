@@ -1,6 +1,7 @@
 package canteen.desktop.ui;
 
 import canteen.api.CardOpException;
+import canteen.desktop.data.DataException;
 
 /** Đổi lỗi kỹ thuật thành câu cho người dùng. */
 final class Messages {
@@ -8,7 +9,7 @@ final class Messages {
     private Messages() { }
 
     static String of(Exception error) {
-        if (error instanceof IllegalArgumentException) {
+        if (error instanceof IllegalArgumentException || error instanceof DataException) {
             return error.getMessage();
         }
         if (!(error instanceof CardOpException e)) {
@@ -27,7 +28,7 @@ final class Messages {
 
     static boolean closesPinSession(Exception error) {
         return error instanceof CardOpException e && switch (e.kind()) {
-            case WRONG_PIN, BLOCKED, PIN_REQUIRED, DISCONNECTED -> true;
+            case WRONG_PIN, BLOCKED, PIN_REQUIRED, DISCONNECTED, NOT_TRUSTED -> true;
             default -> false;
         };
     }

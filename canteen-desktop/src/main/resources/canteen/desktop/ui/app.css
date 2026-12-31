@@ -39,6 +39,9 @@
 .state-active { -fx-background-color: -main-soft; -fx-text-fill: -main; }
 .state-pin_blocked { -fx-background-color: -warm-soft; -fx-text-fill: -warm; }
 .state-terminated { -fx-background-color: -bad-soft; -fx-text-fill: -bad; }
+.verdict-good { -fx-background-color: #e4f3e8; -fx-text-fill: #1d6b35; }
+.verdict-warn { -fx-background-color: -warm-soft; -fx-text-fill: -warm; }
+.verdict-bad { -fx-background-color: -bad; -fx-text-fill: white; }
 .pin-open { -fx-text-fill: white; -fx-background-color: -main; -fx-background-radius: 12; -fx-padding: 4 12 4 12; }
 
 .notice { -fx-background-radius: 6; -fx-padding: 8 12 8 12; }
@@ -48,7 +51,9 @@
 /* Màn hình */
 .screen { -fx-spacing: 12; -fx-padding: 2 4 8 2; }
 .title { -fx-font-size: 21px; -fx-font-weight: bold; }
+.subtitle { -fx-font-size: 16px; -fx-font-weight: bold; }
 .card { -fx-background-color: white; -fx-border-color: -line; -fx-border-radius: 8; -fx-background-radius: 8; -fx-padding: 18; }
+.compact { -fx-padding: 12 18 12 18; }
 .form { -fx-hgap: 14; -fx-vgap: 10; }
 .hint { -fx-text-fill: -soft; }
 .step { -fx-background-color: #e8ecef; -fx-text-fill: -soft; -fx-background-radius: 6; -fx-padding: 5 14 5 14; }
@@ -77,6 +82,8 @@
 .log-pane { -fx-background-color: white; -fx-border-color: -line transparent transparent transparent; -fx-padding: 8 16 10 16; -fx-spacing: 6; }
 .log-title { -fx-font-weight: bold; }
 .log { -fx-font-family: "Consolas"; -fx-font-size: 12.5px; }
+
+.dump { -fx-font-size: 12px; }
 
 /* Màn dựng tĩnh */
 .draft-note { -fx-background-color: -warm-soft; -fx-text-fill: -warm; -fx-background-radius: 6; -fx-padding: 6 12 6 12; }

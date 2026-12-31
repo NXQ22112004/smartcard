@@ -68,8 +68,8 @@ public class PcscCardServiceTest {
             CardOpException again = assertThrows(CardOpException.class, () -> issue(s, school, new byte[0]));
             assertEquals(Kind.WRONG_STATE, again.kind());
             assertEquals(Kind.BAD_SIGNATURE,
-                    assertThrows(CardOpException.class, () -> issuer.terminate(keys().getPrivate())).kind());
-            issuer.terminate(school.getPrivate());
+                    assertThrows(CardOpException.class, () -> issuer.terminate(SchoolSigner.with(keys().getPrivate()))).kind());
+            issuer.terminate(SchoolSigner.with(school.getPrivate()));
             assertEquals(CardState.TERMINATED, s.status().state());
         }
         String all = String.join("\n", lines);
@@ -80,7 +80,7 @@ public class PcscCardServiceTest {
 
     private static RSAPublicKey issue(CardSession s, KeyPair school, byte[] photo) throws CardOpException {
         return new CardIssuer(s).issue(new byte[8], "123456".toCharArray(), "87654321".toCharArray(),
-                (RSAPublicKey) school.getPublic(), AN, photo);
+                (RSAPublicKey) school.getPublic(), AN, photo, key -> { });
     }
 
     @Test

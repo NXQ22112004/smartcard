@@ -19,31 +19,33 @@
     <StackPane alignment="TOP_LEFT" styleClass="card">
         <GridPane fx:id="infoPane" styleClass="form">
             <columnConstraints>
-                <ColumnConstraints minWidth="90"/>
+                <ColumnConstraints minWidth="110"/>
                 <ColumnConstraints prefWidth="250"/>
                 <ColumnConstraints minWidth="90"/>
                 <ColumnConstraints prefWidth="210"/>
             </columnConstraints>
-            <Label text="Mã SV"/>
-            <TextField fx:id="studentId" promptText="CT070244" GridPane.columnIndex="1"/>
-            <Label text="Loại thẻ" GridPane.columnIndex="2"/>
-            <HBox spacing="16" alignment="CENTER_LEFT" GridPane.columnIndex="3">
+            <Label text="Có trong CSDL"/>
+            <ComboBox fx:id="picker" promptText="Chọn để điền sẵn…" maxWidth="Infinity" GridPane.columnIndex="1"/>
+            <Label text="hoặc gõ thông tin người mới" styleClass="hint" GridPane.columnIndex="2" GridPane.columnSpan="2"/>
+            <Label text="Mã SV" GridPane.rowIndex="1"/>
+            <TextField fx:id="studentId" promptText="CT070244" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+            <Label text="Loại thẻ" GridPane.columnIndex="2" GridPane.rowIndex="1"/>
+            <HBox spacing="16" alignment="CENTER_LEFT" GridPane.columnIndex="3" GridPane.rowIndex="1">
                 <RadioButton fx:id="student" text="Sinh viên" toggleGroup="$types"/>
                 <RadioButton fx:id="staff" text="Cán bộ" toggleGroup="$types"/>
             </HBox>
-            <Label text="Họ tên" GridPane.rowIndex="1"/>
-            <TextField fx:id="fullName" promptText="Nguyễn Văn An" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
-            <Label text="Ngày sinh" GridPane.columnIndex="2" GridPane.rowIndex="1"/>
-            <TextField fx:id="birthDate" promptText="ngày/tháng/năm" GridPane.columnIndex="3" GridPane.rowIndex="1"/>
-            <Label text="Lớp" GridPane.rowIndex="2"/>
-            <TextField fx:id="className" promptText="CT7B" GridPane.columnIndex="1" GridPane.rowIndex="2"/>
-            <Label text="Khoa" GridPane.columnIndex="2" GridPane.rowIndex="2"/>
-            <ComboBox fx:id="faculty" editable="true" maxWidth="Infinity" GridPane.columnIndex="3" GridPane.rowIndex="2"/>
-            <Label text="SĐT" GridPane.rowIndex="3"/>
-            <TextField fx:id="phone" promptText="0912345678" GridPane.columnIndex="1" GridPane.rowIndex="3"/>
-            <Label text="Hạn thẻ" GridPane.columnIndex="2" GridPane.rowIndex="3"/>
-            <TextField fx:id="expiry" promptText="ngày/tháng/năm" GridPane.columnIndex="3" GridPane.rowIndex="3"/>
-            <Button text="Điền dữ liệu mẫu" onAction="#fillSample" GridPane.columnIndex="1" GridPane.rowIndex="4"/>
+            <Label text="Họ tên" GridPane.rowIndex="2"/>
+            <TextField fx:id="fullName" promptText="Nguyễn Văn An" GridPane.columnIndex="1" GridPane.rowIndex="2"/>
+            <Label text="Ngày sinh" GridPane.columnIndex="2" GridPane.rowIndex="2"/>
+            <TextField fx:id="birthDate" promptText="ngày/tháng/năm" GridPane.columnIndex="3" GridPane.rowIndex="2"/>
+            <Label text="Lớp" GridPane.rowIndex="3"/>
+            <TextField fx:id="className" promptText="CT7B" GridPane.columnIndex="1" GridPane.rowIndex="3"/>
+            <Label text="Khoa" GridPane.columnIndex="2" GridPane.rowIndex="3"/>
+            <ComboBox fx:id="faculty" editable="true" maxWidth="Infinity" GridPane.columnIndex="3" GridPane.rowIndex="3"/>
+            <Label text="SĐT" GridPane.rowIndex="4"/>
+            <TextField fx:id="phone" promptText="0912345678" GridPane.columnIndex="1" GridPane.rowIndex="4"/>
+            <Label text="Hạn thẻ" GridPane.columnIndex="2" GridPane.rowIndex="4"/>
+            <TextField fx:id="expiry" promptText="ngày/tháng/năm" GridPane.columnIndex="3" GridPane.rowIndex="4"/>
         </GridPane>
 
         <HBox fx:id="photoPane" spacing="24">
@@ -76,7 +78,7 @@
             <Label fx:id="resultId" styleClass="mono"/>
             <Label text="PUK, dùng khi thẻ bị khóa PIN"/>
             <Label fx:id="resultPuk" styleClass="puk"/>
-            <Label text="Hãy ghi lại PUK ngay. PUK chỉ hiện một lần, rời màn này là mất." styleClass="hint"/>
+            <Label text="PUK chỉ hiện một lần. CSDL giữ một bản đã mã hóa để phòng quản lý mở khóa thẻ khi cần." styleClass="hint"/>
         </VBox>
     </StackPane>
 

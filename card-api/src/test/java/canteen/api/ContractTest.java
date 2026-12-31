@@ -63,6 +63,10 @@ public class ContractTest {
         assertEquals(0x70, Commands.writeProfile(AN).toBytes()[4]);
         assertEquals("hồ sơ + chữ ký vẫn vừa một APDU", (byte) 240, Commands.writeProfile(AN, SIG).toBytes()[4]);
         assertBytes("80 31 02 1E 00", Commands.readPhotoBlock(30));
+        assertBytes("80 F1 01 00 00", Commands.readRawProfile());
+        assertBytes("80 F1 02 1E 00", Commands.readRawPhotoBlock(30));
+        assertBytes("80 32 00 00 0A 30 39 31 32 33 34 35 36 37 38", Commands.setPhone("0912345678"));
+        assertBytes("80 50 00 00 10" + " 07".repeat(16) + " 00", Commands.internalAuth(Codec.unhex("07".repeat(16))));
         assertThrows(IllegalArgumentException.class, () -> Commands.writePhotoBlock(35, new byte[16]));
         assertThrows(IllegalArgumentException.class, () -> Commands.writePhotoBlock(0, new byte[17]));
     }
@@ -98,6 +102,7 @@ public class ContractTest {
         assertThrows(IllegalArgumentException.class, () -> Codec.toThousands(25_500));
         assertThrows(IllegalArgumentException.class, () -> Commands.terminate(new byte[127]));
         assertThrows(IllegalArgumentException.class, () -> Commands.setPhone("09123456789"));
+        assertThrows(IllegalArgumentException.class, () -> Commands.setPhone("09123x5678"));
     }
 
     @Test
@@ -131,6 +136,10 @@ public class ContractTest {
     @Test
     public void thongDiepKy() {
         assertEquals("58 00 00 00 00 00 00 03 E9 00 05", Codec.hex(SignedMessages.terminate(ID, 5)));
+        assertEquals("41 00 00 00 00 00 00 03 E9 01 02 03 04 05 06 07 08",
+                Codec.hex(SignedMessages.cardAuth(ID, NONCE)));
+        assertEquals("48 00 00 00 00 00 00 03 E9 00 05 " + Codec.hex(AN.toBytes()),
+                Codec.hex(SignedMessages.updateProfile(ID, 5, AN)));
         assertEquals("4E 00 00 00 00 00 00 03 E9 00 C8 26 68 00 05",
                 Codec.hex(SignedMessages.topUp(ID, 200, 9832, 5)));
         assertEquals("50 00 00 00 00 00 00 03 E9 00 19 00 AF 00 06 26 68 01 02 03 04 05 06 07 08",
@@ -177,7 +186,7 @@ public class ContractTest {
                 Commands.unblockPin(puk, pin), Commands.logout(), Commands.writeProfile(AN), Commands.readProfile(),
                 Commands.setPhone("0912345678"), Commands.getBalance(), Commands.topUp(1, 1, 1, NONCE, SIG),
                 Commands.pay(1, 1, NONCE), Commands.getHistory(), Commands.setLimit(1),
-                Commands.internalAuth(new byte[16]))) {
+                Commands.internalAuth(new byte[16]), Commands.readRawProfile())) {
             code.put(c.name().split(" ")[0], String.format("%02X", c.toBytes()[1]));
         }
         code.put("SET_SCHOOL_KEY", "12");

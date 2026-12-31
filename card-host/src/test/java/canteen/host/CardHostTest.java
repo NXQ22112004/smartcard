@@ -12,6 +12,7 @@ import canteen.api.CardState;
 import canteen.api.Codec;
 import canteen.api.ProfileRecord;
 import canteen.link.ApduLog;
+import canteen.link.CardAuthenticator;
 import canteen.link.CardIssuer;
 import canteen.link.CardSession;
 import canteen.link.CardWatcher;
@@ -67,8 +68,13 @@ public class CardHostTest {
     }
 
     private static RSAPublicKey issue(CardSession s, int id) throws CardOpException {
-        return new CardIssuer(s).issue(Codec.unhex(String.format("%016X", id)), "123456".toCharArray(),
-                "87654321".toCharArray(), (RSAPublicKey) school.getPublic(), holder(id), new byte[id]);
+        return new CardIssuer(s).issue(id(id), "123456".toCharArray(),
+                "87654321".toCharArray(), (RSAPublicKey) school.getPublic(), holder(id), new byte[id],
+                key -> { });
+    }
+
+    private static byte[] id(int id) {
+        return Codec.unhex(String.format("%016X", id));
     }
 
     private static ProfileRecord holder(int id) {
@@ -103,6 +109,8 @@ public class CardHostTest {
             RSAPublicKey first;
             try (CardSession s = CardSession.open(r, new ApduLog())) {
                 first = issue(s, 1);
+                assertTrue("kiểm được ngay sau khi phát hành", CardAuthenticator.holdsKey(s, id(1), first));
+                assertFalse("đúng khóa mà sai mã thẻ", CardAuthenticator.holdsKey(s, id(2), first));
             }
             r.eject();
             r.createCard("sv-2");
@@ -110,6 +118,7 @@ public class CardHostTest {
             try (CardSession s = CardSession.open(r, new ApduLog())) {
                 assertEquals("thẻ mới phải trắng", CardState.BLANK, s.status().state());
                 assertNotEquals(first, issue(s, 2));
+                assertFalse("chip khác, khóa khác", CardAuthenticator.holdsKey(s, id(2), first));
             }
             r.eject();
             r.insert("sv-1");
@@ -118,6 +127,29 @@ public class CardHostTest {
                 assertEquals(first, new CardIssuer(s).readPublicKey());
             }
         }
+    }
+
+    /** Hỏi lại số cũ thì kẻ gian chỉ cần phát lại câu trả lời đã ghi được. */
+    @Test
+    public void moiLanKiemTheHoiMotSoKhac() throws Exception {
+        List<String> asked = new ArrayList<>();
+        ApduLog log = new ApduLog();
+        log.addListener(line -> {
+            if (line.contains("INTERNAL_AUTH")) {
+                asked.add(line);
+            }
+        });
+        try (SimCardService r = reader()) {
+            r.createCard("sv-1");
+            r.insert("sv-1");
+            try (CardSession s = CardSession.open(r, log)) {
+                RSAPublicKey key = issue(s, 1);
+                assertTrue(CardAuthenticator.holdsKey(s, id(1), key));
+                assertTrue(CardAuthenticator.holdsKey(s, id(1), key));
+            }
+        }
+        assertEquals(2, asked.size());
+        assertNotEquals(asked.get(0), asked.get(1));
     }
 
     @Test

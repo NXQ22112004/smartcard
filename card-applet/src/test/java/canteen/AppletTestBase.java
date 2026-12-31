@@ -19,6 +19,7 @@ import java.security.Signature;
 import java.security.interfaces.RSAPublicKey;
 import java.time.LocalDate;
 import java.util.Arrays;
+import java.util.Random;
 import javacard.framework.AID;
 import org.junit.Before;
 import org.junit.BeforeClass;
@@ -114,6 +115,35 @@ public abstract class AppletTestBase {
 
     static Command verify(String pin) {
         return Commands.verifyPin(pin.toCharArray());
+    }
+
+    /** Dãy byte giả làm ảnh; cùng độ dài thì cùng nội dung. */
+    static byte[] photo(int length) {
+        byte[] p = new byte[length];
+        new Random(length).nextBytes(p);
+        return p;
+    }
+
+    static Command block(byte[] photo, int block) {
+        int from = block * 240;
+        int size = Math.min(240, photo.length - from);
+        return Commands.writePhotoBlock(block, Arrays.copyOfRange(photo, from, from + (size + 15) / 16 * 16));
+    }
+
+    void writePhoto(byte[] photo) {
+        for (int b = 0; b * 240 < photo.length; b++) {
+            assertSw(0x9000, block(photo, b));
+        }
+        assertSw(0x9000, Commands.commitPhoto(photo.length));
+    }
+
+    byte[] readPhoto(int length) {
+        byte[] all = new byte[0];
+        for (int b = 0; b * 240 < length; b++) {
+            assertSw(0x9000, Commands.readPhotoBlock(b));
+            all = Codec.concat(all, data);
+        }
+        return all;
     }
 
     /** Rút thẻ ra rồi cắm lại. */

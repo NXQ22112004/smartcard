@@ -1,3 +1,20 @@
+diff --git a/src/main/java/com/licel/jcardsim/crypto/RSAPrivateCrtKeyImpl.java b/src/main/java/com/licel/jcardsim/crypto/RSAPrivateCrtKeyImpl.java
+index f9a70e2..f694144 100644
+--- a/src/main/java/com/licel/jcardsim/crypto/RSAPrivateCrtKeyImpl.java
++++ b/src/main/java/com/licel/jcardsim/crypto/RSAPrivateCrtKeyImpl.java
+@@ -134,7 +134,11 @@ public class RSAPrivateCrtKeyImpl extends RSAKeyImpl implements RSAPrivateCrtKey
+             CryptoException.throwIt(CryptoException.UNINITIALIZED_KEY);
+         }
+         // modulus = p * q;
+-        return new RSAPrivateCrtKeyParameters(p.getBigInteger().multiply(q.getBigInteger()), null,
++        // the-can-tin: a CRT key does not store e, but BouncyCastle 1.77 cannot use one without it.
++        // dp1 = e^-1 mod (p-1), so e = dp1^-1 mod (p-1).
++        java.math.BigInteger e = dp1.getBigInteger().modInverse(
++                p.getBigInteger().subtract(java.math.BigInteger.ONE));
++        return new RSAPrivateCrtKeyParameters(p.getBigInteger().multiply(q.getBigInteger()), e,
+                 null, p.getBigInteger(), q.getBigInteger(),
+                 dp1.getBigInteger(), dq1.getBigInteger(), pq.getBigInteger());
+     }
 diff --git a/src/main/java/com/licel/jcardsim/crypto/SecureRandomNullProvider.java b/src/main/java/com/licel/jcardsim/crypto/SecureRandomNullProvider.java
 index f4cca44..693a2f2 100644
 --- a/src/main/java/com/licel/jcardsim/crypto/SecureRandomNullProvider.java

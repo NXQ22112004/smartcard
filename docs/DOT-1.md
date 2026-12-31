@@ -1,5 +1,8 @@
 # Đợt 1: PIN và lưu thông tin lên thẻ
 
+> Viết cho bản đợt 1, nhánh `dot-1`. Từ đợt 2: dữ liệu trên thẻ đã mã hóa, form phát hành chọn người từ CSDL thay cho nút
+> *Điền dữ liệu mẫu*, và TC13 trả `6700` thay vì `6985`. Xem [DOT-2.md](DOT-2.md).
+
 | Yêu cầu của đề | Phần trên thẻ | Phần trên máy tính |
 |---|---|---|
 | Giao diện phần mềm | – | JavaFX: 5 màn chạy thật, 5 màn dựng tĩnh, nhật ký APDU |

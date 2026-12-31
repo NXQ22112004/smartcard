@@ -35,6 +35,9 @@
     </HBox>
     <HBox spacing="12" alignment="CENTER_LEFT">
         <Button fx:id="readButton" text="Đọc từ thẻ" onAction="#read" styleClass="primary"/>
-        <Label text="Đợt 1 dữ liệu trên thẻ chưa mã hóa; AES làm ở đợt 2." styleClass="hint"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Label text="Chủ thẻ tự đổi SĐT"/>
+        <TextField fx:id="newPhone" promptText="SĐT mới" prefWidth="140" onAction="#changePhone"/>
+        <Button fx:id="savePhone" text="Đổi SĐT" onAction="#changePhone"/>
     </HBox>
 </VBox>

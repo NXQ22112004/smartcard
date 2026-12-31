@@ -1,23 +1,33 @@
 package canteen.desktop.ui;
 
 import canteen.api.CardOpException;
+import canteen.api.CardState;
 import canteen.api.CardStatus;
+import canteen.desktop.data.AppConfig;
+import canteen.desktop.data.DataException;
+import canteen.desktop.service.Backend;
 import canteen.desktop.service.CardDesk;
-import canteen.desktop.service.IssuanceService;
-import canteen.link.CardSession;
+import canteen.desktop.service.CardDesk.Found;
+import canteen.desktop.service.ForgeryDemo;
+import canteen.desktop.service.Verdict;
 import canteen.link.CardWatcher;
 import canteen.link.PcscCardService;
 import canteen.link.SimCardService;
+import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import javafx.application.Platform;
 import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
+import javafx.beans.property.ReadOnlyStringProperty;
+import javafx.beans.property.ReadOnlyStringWrapper;
 
 /**
  * Trạng thái chung của mọi màn hình. Mọi việc chạm tới thẻ chạy lần lượt trên một luồng nền;
@@ -28,30 +38,53 @@ public final class AppModel implements AutoCloseable {
     /** Câu thông báo hiện phía trên màn hình. */
     public record Notice(String text, boolean error) { }
 
+    /** Khay thẻ ảo sau khi thêm một thẻ. */
+    public record NewCard(String name, List<SimCardService.TrayCard> tray) { }
+
     private static final Notice QUIET = new Notice("", false);
 
     private final int hostPort;
     private final CardDesk desk = new CardDesk();
-    private final IssuanceService issuance = new IssuanceService();
+    private final Path folder;
+    /** Ghi ở luồng nền, đọc ở mọi luồng. */
+    private volatile Backend backend;
     private final ExecutorService worker = Executors.newSingleThreadExecutor(job -> {
         Thread thread = new Thread(job, "card-worker");
         thread.setDaemon(true);
         return thread;
     });
     private final ReadOnlyObjectWrapper<CardStatus> status = new ReadOnlyObjectWrapper<>();
+    private final ReadOnlyObjectWrapper<Verdict> verdict = new ReadOnlyObjectWrapper<>();
+    private final ReadOnlyStringWrapper database = new ReadOnlyStringWrapper("CSDL: đang mở…");
     private final ReadOnlyBooleanWrapper pinOpen = new ReadOnlyBooleanWrapper();
     private final ReadOnlyBooleanWrapper busy = new ReadOnlyBooleanWrapper();
     private final ReadOnlyObjectWrapper<Notice> notice = new ReadOnlyObjectWrapper<>(QUIET);
     private final ReadOnlyObjectWrapper<SimCardService> tray = new ReadOnlyObjectWrapper<>();
+    private final ReadOnlyObjectWrapper<NewCard> trayChanged = new ReadOnlyObjectWrapper<>();
     private CardWatcher watcher;
+    /** Số việc đang chờ hoặc đang chạy; chỉ đụng tới trên luồng giao diện. */
+    private int running;
+    private boolean opening;
 
-    public AppModel(int hostPort) {
+    /** {@code folder}: thư mục chứa cấu hình, CSDL H2 và kho khóa của trường. */
+    public AppModel(int hostPort, Path folder) {
         this.hostPort = hostPort;
+        this.folder = folder;
     }
 
     /** Thẻ đang cắm; null là không có thẻ. */
     public ReadOnlyObjectProperty<CardStatus> statusProperty() {
         return status.getReadOnlyProperty();
+    }
+
+    /** Thẻ đang cắm là thật hay giả; null là không có thẻ. */
+    public ReadOnlyObjectProperty<Verdict> verdictProperty() {
+        return verdict.getReadOnlyProperty();
+    }
+
+    /** Câu ngắn cho biết đang dùng CSDL nào. */
+    public ReadOnlyStringProperty databaseProperty() {
+        return database.getReadOnlyProperty();
     }
 
     /** Thẻ đang mở phiên PIN. */
@@ -72,8 +105,22 @@ public final class AppModel implements AutoCloseable {
         return tray.getReadOnlyProperty();
     }
 
-    IssuanceService issuance() {
-        return issuance;
+    /** Đổi mỗi khi khay thẻ ảo có thêm thẻ. */
+    public ReadOnlyObjectProperty<NewCard> trayChangedProperty() {
+        return trayChanged.getReadOnlyProperty();
+    }
+
+    /** @throws DataException nếu CSDL hoặc kho khóa chưa mở được */
+    Backend backend() {
+        if (backend == null) {
+            throw new DataException("Chưa mở được CSDL hoặc kho khóa. Xem file " + folder.resolve(AppConfig.FILE)
+                    + " rồi bấm Kết nối để thử lại.");
+        }
+        return backend;
+    }
+
+    boolean backendReady() {
+        return backend != null;
     }
 
     CardDesk desk() {
@@ -94,6 +141,27 @@ public final class AppModel implements AutoCloseable {
 
     void setPinOpen(boolean open) {
         pinOpen.set(open);
+    }
+
+    // ---- CSDL và kho khóa ----
+
+    /** Mở CSDL và kho khóa; lần chạy đầu tự tạo cả hai. Đang mở rồi thì thôi. */
+    void openBackend() {
+        if (backend != null || opening) {
+            return;
+        }
+        opening = true;
+        background(() -> {
+            backend = Backend.open(AppConfig.load(folder));
+            desk.setGate(backend.auth());
+            return backend.databaseName();
+        }, name -> {
+            opening = false;
+            database.set("CSDL: " + name);
+        }, error -> {
+            opening = false;
+            database.set("CSDL: LỖI");
+        });
     }
 
     // ---- Đầu đọc và khay thẻ ảo ----
@@ -144,17 +212,81 @@ public final class AppModel implements AutoCloseable {
     }
 
     /** Thao tác với khay thẻ ảo. Luôn đóng phiên trước: thẻ sắp đổi, phiên cũ không còn đúng. */
-    void changeTray(Callable<CardStatus> change, String message) {
+    void changeTray(Callable<Found> change, String message) {
         background(() -> {
             desk.endSession();
             return change.call();
         }, found -> cardChanged(found, message));
     }
 
-    private void cardChanged(CardStatus found, String message) {
+    private void cardChanged(Found found, String message) {
         pinOpen.set(false);
-        status.set(found);
-        say(message);
+        show(found);
+        if (found != null && !found.verdict().kind().usable()) {
+            warn(found.verdict().message());
+        } else {
+            say(message);
+        }
+    }
+
+    private void show(Found found) {
+        status.set(found == null ? null : found.status());
+        verdict.set(found == null ? null : found.verdict());
+    }
+
+    /** Sổ sách của một thẻ vừa đổi (báo mất chẳng hạn): đúng thẻ đang cắm thì kiểm lại luôn. */
+    void recheckCard(long cardId, String message) {
+        if (status.get() == null || Long.parseUnsignedLong(status.get().cardId(), 16) != cardId) {
+            say(message);
+        } else {
+            background(desk::connect, found -> cardChanged(found, message));
+        }
+    }
+
+    /** Chỉ để demo: chép mã của thẻ đang cắm sang một thẻ trắng rồi cắm thẻ đó vào thay. */
+    void insertForgery() {
+        CardStatus real = status.get();
+        SimCardService cards = tray.get();
+        if (cards == null || real == null || real.state() == CardState.BLANK || !verdict.get().kind().usable()) {
+            warn("Hãy cắm một thẻ ảo đã phát hành trước, để có thẻ thật mà chép");
+            return;
+        }
+        background(() -> {
+            String name = freeName(cards, "gia-");
+            cards.createCard(name);
+            desk.endSession();
+            cards.eject();
+            cards.insert(name);
+            desk.run(session -> {
+                ForgeryDemo.write(session, real.cardId());
+                return null;
+            });
+            Found fake = desk.connect();
+            Platform.runLater(() -> cardChanged(fake, ""));
+            return new NewCard(name, cards.cards());
+        }, trayChanged::set);
+    }
+
+    void addBlankCard() {
+        SimCardService cards = tray.get();
+        background(() -> {
+            String name = freeName(cards, "the-");
+            cards.createCard(name);
+            return new NewCard(name, cards.cards());
+        }, added -> {
+            trayChanged.set(added);
+            say("Đã thêm thẻ trắng " + added.name() + " vào khay");
+        });
+    }
+
+    private static String freeName(SimCardService cards, String prefix) throws CardOpException {
+        List<String> used = new ArrayList<>();
+        cards.cards().forEach(c -> used.add(c.name()));
+        int n = 1;
+        while (used.contains(prefix + n)) {
+            n++;
+        }
+        return prefix + n;
     }
 
     // ---- Chạy việc trên luồng nền ----
@@ -167,23 +299,20 @@ public final class AppModel implements AutoCloseable {
     <T> void onCard(CardDesk.Step<T> step, Consumer<T> onDone, Consumer<Exception> onError) {
         background(() -> {
             try {
-                T result = desk.run(step);
-                refreshStatus();
-                return result;
-            } catch (CardOpException e) {
-                if (e.kind() == CardOpException.Kind.DISCONNECTED) {
-                    Platform.runLater(() -> status.set(null));
-                } else {
-                    refreshStatus();   // nhập sai PIN làm đổi số lần còn lại
-                }
-                throw e;
+                return desk.run(step);
+            } finally {
+                Found now = refreshed();   // cả khi lỗi: nhập sai PIN làm đổi số lần còn lại
+                Platform.runLater(() -> show(now));
             }
         }, onDone, onError);
     }
 
-    private void refreshStatus() throws CardOpException {
-        CardStatus now = desk.run(CardSession::status);
-        Platform.runLater(() -> status.set(now));
+    private Found refreshed() {
+        try {
+            return desk.refresh();
+        } catch (CardOpException e) {
+            return null;   // thẻ vừa bị rút
+        }
     }
 
     <T> void background(Callable<T> job, Consumer<T> onDone) {
@@ -191,6 +320,10 @@ public final class AppModel implements AutoCloseable {
     }
 
     private <T> void background(Callable<T> job, Consumer<T> onDone, Consumer<Exception> onError) {
+        if (worker.isShutdown()) {
+            return;   // cửa sổ đang đóng mà đầu đọc còn báo rút thẻ
+        }
+        running++;
         busy.set(true);
         worker.execute(() -> {
             T result;
@@ -198,7 +331,7 @@ public final class AppModel implements AutoCloseable {
                 result = job.call();
             } catch (Exception e) {
                 Platform.runLater(() -> {
-                    busy.set(false);
+                    busy.set(--running > 0);
                     if (Messages.closesPinSession(e)) {
                         pinOpen.set(false);
                     }
@@ -208,7 +341,7 @@ public final class AppModel implements AutoCloseable {
                 return;
             }
             Platform.runLater(() -> {
-                busy.set(false);
+                busy.set(--running > 0);
                 onDone.accept(result);
             });
         });
@@ -217,8 +350,17 @@ public final class AppModel implements AutoCloseable {
     /** Trả thẻ ảo về khay để lần mở sau cắm lại được ngay. */
     @Override
     public void close() {
-        worker.shutdownNow();
+        worker.shutdown();
+        try {
+            // Chờ việc đang dở, không ngắt ngang: ngắt lúc H2 đang ghi file là hỏng CSDL
+            worker.awaitTermination(5, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
         stopWatching();
         desk.close();
+        if (backend != null) {
+            backend.close();
+        }
     }
 }

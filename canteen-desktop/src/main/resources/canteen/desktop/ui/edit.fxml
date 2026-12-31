@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="canteen.desktop.ui.EditView" styleClass="screen">
+    <Label text="Sửa hồ sơ" styleClass="title"/>
+    <VBox spacing="14" styleClass="card">
+        <Label fx:id="owner" styleClass="result-name"/>
+        <GridPane styleClass="form">
+            <columnConstraints>
+                <ColumnConstraints minWidth="90"/>
+                <ColumnConstraints prefWidth="230"/>
+            </columnConstraints>
+            <Label text="Lớp"/>
+            <TextField fx:id="className" GridPane.columnIndex="1"/>
+            <Label text="Khoa" GridPane.rowIndex="1"/>
+            <ComboBox fx:id="faculty" editable="true" maxWidth="Infinity" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+            <Label text="Hạn thẻ" GridPane.rowIndex="2"/>
+            <TextField fx:id="expiry" promptText="ngày/tháng/năm" GridPane.columnIndex="1" GridPane.rowIndex="2"/>
+        </GridPane>
+        <Label text="Trường ký lên hồ sơ mới bằng khóa riêng, thẻ kiểm chữ ký rồi mới ghi. Biết PIN mà không có chữ ký thì không tự gia hạn thẻ được."
+               wrapText="true" styleClass="hint"/>
+    </VBox>
+    <Button fx:id="save" text="Ký và ghi xuống thẻ" onAction="#save" styleClass="primary"/>
+</VBox>
