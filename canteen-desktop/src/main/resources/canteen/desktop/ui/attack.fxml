@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="canteen.desktop.ui.AttackView" styleClass="screen">
+    <Label text="Thử tấn công thẻ" styleClass="title"/>
+    <VBox spacing="8" styleClass="card, compact">
+        <Label text="1. Đọc trộm bộ nhớ thẻ" styleClass="subtitle"/>
+        <HBox spacing="16">
+            <VBox spacing="6" HBox.hgrow="ALWAYS">
+                <Button fx:id="steal" text="Đọc trộm, không cần PIN" onAction="#steal" styleClass="primary"/>
+                <TextArea fx:id="raw" editable="false" styleClass="log, dump" prefColumnCount="50" prefRowCount="9"/>
+            </VBox>
+            <VBox spacing="6" HBox.hgrow="ALWAYS">
+                <Button fx:id="readNormally" text="Đọc bình thường, phải có PIN" onAction="#readNormally"/>
+                <TextArea fx:id="plain" editable="false" styleClass="log, dump" prefColumnCount="50" prefRowCount="9"/>
+            </VBox>
+        </HBox>
+    </VBox>
+    <HBox spacing="16" alignment="CENTER_LEFT" styleClass="card, compact">
+        <VBox spacing="4" HBox.hgrow="ALWAYS">
+            <Label text="2. Cắm thẻ giả" styleClass="subtitle"/>
+            <Label text="Chép mã thẻ đang cắm sang thẻ trắng. Khóa riêng không chép được nên bị phát hiện."
+                   wrapText="true"/>
+        </VBox>
+        <Button fx:id="forge" text="Làm và cắm thẻ giả" onAction="#insertForgery" minWidth="170"/>
+    </HBox>
+</VBox>

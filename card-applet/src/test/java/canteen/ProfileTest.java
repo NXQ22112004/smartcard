@@ -5,43 +5,12 @@ import static org.junit.Assert.assertEquals;
 
 import canteen.api.CardStatus;
 import canteen.api.Codec;
-import canteen.api.Command;
 import canteen.api.Commands;
 import canteen.api.ProfileRecord;
-import java.util.Arrays;
-import java.util.Random;
 import org.junit.Test;
 
-/** Đợt 1: ghi hồ sơ và ảnh lúc phát hành, đọc lại sau khi nhập PIN. */
+/** Ghi hồ sơ và ảnh lúc phát hành, đọc lại sau khi nhập PIN. */
 public class ProfileTest extends AppletTestBase {
-
-    private static byte[] photo(int length) {
-        byte[] p = new byte[length];
-        new Random(length).nextBytes(p);
-        return p;
-    }
-
-    private static Command block(byte[] photo, int block) {
-        int from = block * 240;
-        int size = Math.min(240, photo.length - from);
-        return Commands.writePhotoBlock(block, Arrays.copyOfRange(photo, from, from + (size + 15) / 16 * 16));
-    }
-
-    private void writePhoto(byte[] photo) {
-        for (int b = 0; b * 240 < photo.length; b++) {
-            assertSw(0x9000, block(photo, b));
-        }
-        assertSw(0x9000, Commands.commitPhoto(photo.length));
-    }
-
-    private byte[] readPhoto(int length) {
-        byte[] all = new byte[0];
-        for (int b = 0; b * 240 < length; b++) {
-            assertSw(0x9000, Commands.readPhotoBlock(b));
-            all = Codec.concat(all, data);
-        }
-        return all;
-    }
 
     @Test
     public void ghiRoiDocLaiDungTungByte() {
@@ -86,9 +55,9 @@ public class ProfileTest extends AppletTestBase {
         assertSw(0x6985, Commands.writeProfile(AN));
         assertSw(0x6985, block(photo(240), 0));
         issue();
-        assertSw(0x6985, Commands.writeProfile(AN));
+        assertSw(0x6982, Commands.writeProfile(AN));
         assertSw(0x9000, verify("123456"));
-        assertSw("có PIN cũng không tự sửa hồ sơ được", 0x6985, Commands.writeProfile(AN));
+        assertSw("có PIN mà thiếu chữ ký trường cũng không tự sửa hồ sơ được", 0x6700, Commands.writeProfile(AN));
         assertSw("có PIN cũng không tự thay ảnh được", 0x6985, block(photo(240), 0));
         assertSw(0x6985, Commands.commitPhoto(16));
     }
@@ -118,7 +87,11 @@ public class ProfileTest extends AppletTestBase {
         powerCycle();
         assertEquals(0, status().photoLength());
         assertSw("không ghi tiếp dở dang", 0x6985, block(p, 1));
+        assertSw("khóa dữ liệu trong RAM đã mất: phải làm lại từ INIT", 0x6985, block(p, 0));
+        assertSw(0x6985, Commands.writeProfile(AN));
+        assertSw(0x9000, init());
         writePhoto(p);
+        assertEquals(480, status().photoLength());
         assertSw(0x9000, init());
         assertEquals("làm lại INIT là bỏ hết hồ sơ và ảnh cũ", CardStatus.STEP_INIT, status().steps());
         assertEquals(0, status().photoLength());

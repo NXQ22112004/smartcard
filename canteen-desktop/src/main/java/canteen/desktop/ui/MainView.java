@@ -2,6 +2,7 @@ package canteen.desktop.ui;
 
 import canteen.api.CardState;
 import canteen.api.CardStatus;
+import canteen.desktop.service.Verdict;
 import canteen.link.PcscCardService;
 import canteen.link.SimCardService;
 import canteen.link.SimCardService.TrayCard;
@@ -37,7 +38,9 @@ public final class MainView {
     @FXML private ComboBox<String> cards;
     @FXML private Label state;
     @FXML private Label detail;
+    @FXML private Label verdict;
     @FXML private Label pinBadge;
+    @FXML private Label database;
     @FXML private ProgressIndicator progress;
     @FXML private Label notice;
     @FXML private StackPane content;
@@ -60,7 +63,14 @@ public final class MainView {
 
         model.statusProperty().addListener((o, was, now) -> showStatus(now));
         showStatus(null);
+        model.verdictProperty().addListener((o, was, now) -> showVerdict(now));
+        showVerdict(null);
+        database.textProperty().bind(model.databaseProperty());
+        model.trayChangedProperty().addListener((o, was, now) -> fill(now.tray(), now.name()));
         pinBadge.visibleProperty().bind(model.pinOpenProperty());
+        for (Label badge : List.of(verdict, pinBadge)) {
+            badge.managedProperty().bind(badge.visibleProperty());
+        }
         progress.visibleProperty().bind(model.busyProperty());
         content.mouseTransparentProperty().bind(model.busyProperty());   // chặn bấm hai lần khi thẻ đang chạy
         model.noticeProperty().addListener((o, was, now) -> showNotice(now));
@@ -73,6 +83,7 @@ public final class MainView {
                 was.setSelected(true);
             }
         });
+        model.openBackend();   // xếp hàng trước, để màn đầu tiên đọc được danh sách sinh viên
         open((ToggleButton) nav.getSelectedToggle());
         connect();
     }
@@ -111,10 +122,13 @@ public final class MainView {
 
     @FXML
     private void connect() {
+        model.openBackend();
         if (readers.getValue().equals(CARD_HOST)) {
             model.useCardHost(list -> {
                 fill(list, null);
-                model.say("Đã nối với card-host. Chọn một thẻ rồi bấm Cắm thẻ.");
+                if (model.backendReady()) {   // CSDL lỗi thì để nguyên câu báo lỗi cho người dùng đọc
+                    model.say("Đã nối với card-host. Chọn một thẻ rồi bấm Cắm thẻ.");
+                }
             });
         } else {
             model.useReader(readers.getValue());
@@ -143,23 +157,9 @@ public final class MainView {
         }, "Đã rút thẻ. Mọi thứ trong RAM của thẻ, kể cả phiên PIN, đã mất.");
     }
 
-    private record NewCard(String name, List<TrayCard> tray) { }
-
     @FXML
     private void createCard() {
-        SimCardService tray = model.trayProperty().get();
-        model.background(() -> {
-            List<String> used = tray.cards().stream().map(TrayCard::name).toList();
-            int n = 1;
-            while (used.contains("the-" + n)) {
-                n++;
-            }
-            tray.createCard("the-" + n);
-            return new NewCard("the-" + n, tray.cards());
-        }, added -> {
-            fill(added.tray(), added.name());
-            model.say("Đã thêm thẻ trắng " + added.name() + " vào khay");
-        });
+        model.addBlankCard();
     }
 
     private void fill(List<TrayCard> list, String select) {
@@ -184,9 +184,20 @@ public final class MainView {
         }
         state.setText(status.state().label());
         state.getStyleClass().add("state-" + status.state().name().toLowerCase(Locale.ROOT));
-        detail.setText(status.state() == CardState.BLANK ? "Thẻ trắng, sẵn sàng phát hành"
+        detail.setText(status.state() == CardState.BLANK ? "Sẵn sàng phát hành"
                 : "Mã thẻ " + Long.parseUnsignedLong(status.cardId(), 16)
                 + "   ·   PIN còn " + status.pinTries() + " lượt   ·   PUK còn " + status.pukTries() + " lượt");
+    }
+
+    /** Thẻ trắng thì không có gì để kiểm nên không hiện nhãn. */
+    private void showVerdict(Verdict result) {
+        boolean shown = result != null && result.kind() != Verdict.Kind.BLANK;
+        verdict.setVisible(shown);
+        if (shown) {
+            verdict.setText(result.kind().label());
+            verdict.getStyleClass().setAll("label", "state", result.kind() == Verdict.Kind.GENUINE ? "verdict-good"
+                    : result.kind().usable() ? "verdict-warn" : "verdict-bad");
+        }
     }
 
     private void showNotice(AppModel.Notice message) {

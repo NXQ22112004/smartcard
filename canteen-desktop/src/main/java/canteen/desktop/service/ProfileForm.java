@@ -23,8 +23,7 @@ public record ProfileForm(String studentId, String fullName, String birthDate, S
     public ProfileRecord toRecord(LocalDate today) {
         String id = required(studentId, "Mã SV").toUpperCase(Locale.ROOT);
         check(id.matches("[A-Z0-9]{1,10}"), "Mã SV chỉ gồm chữ không dấu và số, tối đa 10 ký tự");
-        String number = required(phone, "SĐT").replaceAll("[ .]", "");
-        check(number.matches("0\\d{9}"), "SĐT phải có 10 chữ số và bắt đầu bằng 0");
+        String number = phoneNumber(phone);
         LocalDate born = date(birthDate, "Ngày sinh");
         check(born.isBefore(today) && born.getYear() >= 1900, "Ngày sinh không hợp lý");
         LocalDate end = date(expiry, "Hạn thẻ");
@@ -34,6 +33,13 @@ public record ProfileForm(String studentId, String fullName, String birthDate, S
                 required(className, "Lớp"), required(faculty, "Khoa"), number, type, end);
         record.toBytes();   // chữ dài quá ô trên thẻ thì báo ngay tại đây
         return record;
+    }
+
+    /** Bỏ dấu cách, dấu chấm người dùng hay gõ. */
+    public static String phoneNumber(String typed) {
+        String number = required(typed, "SĐT").replaceAll("[ .]", "");
+        check(number.matches("0\\d{9}"), "SĐT phải có 10 chữ số và bắt đầu bằng 0");
+        return number;
     }
 
     private static String required(String text, String what) {

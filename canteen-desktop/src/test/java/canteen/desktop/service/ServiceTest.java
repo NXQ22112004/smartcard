@@ -124,7 +124,7 @@ public class ServiceTest {
 
     @Test
     public void maTheTheoGioPhatHanh() {
-        long id = new IssuanceService().nextCardId(LocalDateTime.of(2026, 12, 31, 8, 5, 9));
+        long id = new IssuanceService(null, null, null, null).nextCardId(LocalDateTime.of(2026, 12, 31, 8, 5, 9));
         assertEquals(20261231080509L, id / 1000);
         assertTrue(id > 0);
     }
@@ -134,8 +134,9 @@ public class ServiceTest {
     public void matKetNoiThiLanSauTuMoLai() throws Exception {
         FakeReader reader = new FakeReader();
         try (CardDesk desk = new CardDesk()) {
+            desk.setGate(session -> new Verdict(Verdict.Kind.GENUINE, ""));
             desk.use(reader);
-            assertEquals(CardState.ACTIVE, desk.connect().state());
+            assertEquals(CardState.ACTIVE, desk.connect().status().state());
             reader.pulled = true;
             assertEquals(Kind.DISCONNECTED,
                     assertThrows(CardOpException.class, () -> desk.run(CardSession::status)).kind());
@@ -167,7 +168,7 @@ public class ServiceTest {
             if (pulled) {
                 throw new CardOpException(Kind.DISCONNECTED, "Mất kết nối với thẻ");
             }
-            return Codec.unhex(apdu[1] == 0x10 ? "11 01 07 03 05 00 00 00 00 00 00 00 00 00 00 03 E9 90 00" : "90 00");
+            return Codec.unhex(apdu[1] == 0x10 ? "12 01 07 03 05 00 00 00 00 00 00 00 00 00 00 03 E9 90 00" : "90 00");
         }
     }
 

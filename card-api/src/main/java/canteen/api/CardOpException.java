@@ -14,6 +14,8 @@ public class CardOpException extends Exception {
         BAD_SIGNATURE,
         /** Không có thẻ, thẻ bị rút hoặc mất kết nối đầu đọc. */
         DISCONNECTED,
+        /** Phần mềm từ chối làm việc với thẻ: thẻ giả, thẻ lạ, đã báo mất... */
+        NOT_TRUSTED,
         /** Thẻ không phải thẻ căn tin, hoặc khác phiên bản bảng lệnh. */
         INCOMPATIBLE,
         /** Lỗi lập trình hoặc lỗi chưa phân loại. */

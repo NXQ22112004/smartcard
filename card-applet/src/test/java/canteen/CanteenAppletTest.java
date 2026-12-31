@@ -25,13 +25,13 @@ public class CanteenAppletTest extends AppletTestBase {
 
     @Test
     public void theTrang() {
-        assertEquals(new CardStatus(0x11, CardState.BLANK, 0, 3, 5, 0, 0, "0000000000000000"), status());
+        assertEquals(new CardStatus(Commands.PROTOCOL_VERSION, CardState.BLANK, 0, 3, 5, 0, 0, "0000000000000000"), status());
     }
 
     @Test
     public void phatHanhDuCacBuoc() {
         issue();
-        assertEquals(new CardStatus(0x11, CardState.ACTIVE, 7, 3, 5, 0, 0, "00000000000003E9"), status());
+        assertEquals(new CardStatus(Commands.PROTOCOL_VERSION, CardState.ACTIVE, 7, 3, 5, 0, 0, "00000000000003E9"), status());
         powerCycle();
         assertEquals("rút thẻ không mất dữ liệu", CardState.ACTIVE, status().state());
     }

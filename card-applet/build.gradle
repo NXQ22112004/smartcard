@@ -1,4 +1,9 @@
 // Bản chính thức nạp lên thẻ do JCIDE biên dịch. Ở đây chỉ biên dịch để chạy trên jCardSim.
+// Applet viết theo Java Card 2.2.2; jCardSim theo bản 3.0.5 nên gọi vài hàm của 2.2.2 là "cũ".
+compileJava {
+    options.compilerArgs << '-Xlint:-deprecation'
+}
+
 dependencies {
     implementation files("$rootDir/libs/jcardsim-3.0.5-canteen.jar", "$rootDir/libs/bcprov-1.77.jar")
     testImplementation project(':card-api')

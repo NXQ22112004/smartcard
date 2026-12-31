@@ -20,6 +20,8 @@ repositories {
 dependencies {
     implementation project(':card-api')
     implementation project(':card-link')
+    implementation files("$rootDir/libs/h2-2.2.220.jar", "$rootDir/libs/jbcrypt-0.4.jar")
+    runtimeOnly files("$rootDir/libs/mariadb-java-client-2.7.6.jar")   // nối được cả MySQL 8
     if (javafxLib) {
         implementation files(javafxModules.collect { "$javafxLib/javafx.${it}.jar" })
     } else {

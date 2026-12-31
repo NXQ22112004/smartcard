@@ -11,11 +11,10 @@ import canteen.api.SignedMessages;
 import java.math.BigInteger;
 import java.security.GeneralSecurityException;
 import java.security.KeyFactory;
-import java.security.PrivateKey;
-import java.security.Signature;
 import java.security.interfaces.RSAPublicKey;
 import java.security.spec.RSAPublicKeySpec;
 import java.util.Arrays;
+import java.util.function.Consumer;
 
 /** Phát hành và vô hiệu hóa thẻ (mảng 1, phía máy tính). */
 public final class CardIssuer {
@@ -30,10 +29,13 @@ public final class CardIssuer {
      * Phát hành thẻ trắng, trả về khóa công khai của thẻ để lưu vào CSDL.
      * Lần trước bị ngắt giữa chừng thì cứ gọi lại: thẻ làm lại từ bước đầu.
      *
-     * @param photo ảnh JPEG tối đa 8192 byte, mảng rỗng nếu không có ảnh
+     * @param photo   ảnh JPEG tối đa 8192 byte, mảng rỗng nếu không có ảnh
+     * @param saveKey nhận khóa công khai của thẻ ngay trước lệnh cuối cùng. Lưu lỗi thì ném ngoại lệ:
+     *                thẻ dừng ở trạng thái trắng, không có thẻ hoạt động nào mà CSDL không biết khóa
      */
     public RSAPublicKey issue(byte[] cardId, char[] pin, char[] puk, RSAPublicKey schoolKey,
-                              ProfileRecord profile, byte[] photo) throws CardOpException {
+                              ProfileRecord profile, byte[] photo, Consumer<RSAPublicKey> saveKey)
+            throws CardOpException {
         profile.toBytes();   // dữ liệu sai thì báo ngay, trước khi động vào thẻ
         if (photo.length > Commands.PHOTO_MAX) {
             throw new IllegalArgumentException("Ảnh dài " + photo.length + " byte, tối đa " + Commands.PHOTO_MAX);
@@ -46,6 +48,7 @@ public final class CardIssuer {
             session.send(Commands.setSchoolKey(schoolKey));
             RSAPublicKey cardKey = readPublicKey();
             new ProfileService(session).write(profile, photo);
+            saveKey.accept(cardKey);
             session.send(Commands.issueFinish());
             return cardKey;
         });
@@ -67,22 +70,11 @@ public final class CardIssuer {
     }
 
     /** Vô hiệu hóa vĩnh viễn; thẻ chỉ nghe khi có chữ ký của trường. */
-    public void terminate(PrivateKey schoolKey) throws CardOpException {
+    public void terminate(SchoolSigner school) throws CardOpException {
         session.exclusive(() -> {
             CardStatus status = session.status();
             byte[] message = SignedMessages.terminate(Codec.unhex(status.cardId()), status.counter());
-            return session.send(Commands.terminate(sign(schoolKey, message)));
+            return session.send(Commands.terminate(school.sign(message)));
         });
-    }
-
-    private static byte[] sign(PrivateKey key, byte[] message) throws CardOpException {
-        try {
-            Signature signature = Signature.getInstance("SHA1withRSA");
-            signature.initSign(key);
-            signature.update(message);
-            return signature.sign();
-        } catch (GeneralSecurityException e) {
-            throw new CardOpException(Kind.OTHER, "Không ký được bằng khóa của trường", e);
-        }
     }
 }

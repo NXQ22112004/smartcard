@@ -8,7 +8,10 @@
     <HBox spacing="32" styleClass="card">
         <VBox spacing="8" prefWidth="390">
             <Label text="PUK 8 số"/>
-            <PinField fx:id="puk" digits="8"/>
+            <HBox spacing="8" alignment="CENTER_LEFT">
+                <PinField fx:id="puk" digits="8" HBox.hgrow="ALWAYS"/>
+                <Button fx:id="fetchPuk" text="Lấy từ CSDL" onAction="#fetchPuk" minWidth="110"/>
+            </HBox>
             <Label fx:id="tries" wrapText="true" styleClass="tries"/>
             <Label text="PIN mới"/>
             <PinField fx:id="newPin"/>

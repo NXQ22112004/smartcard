@@ -38,6 +38,9 @@ public final class Console {
               doipin <cũ> <mới>    đổi PIN
               mokhoa <puk> <pin>   mở khóa bằng PUK và đặt PIN mới
               hoso                 đọc hồ sơ (phải nhập PIN trước)
+              sdt <số>             chủ thẻ đổi số điện thoại (phải nhập PIN trước)
+              tho                  đọc thô EEPROM, không cần PIN: chỉ thấy dữ liệu đã mã hóa
+              thatgia              hỏi thẻ một số ngẫu nhiên, kiểm chữ ký bằng khóa thẻ lưu lúc phát hành
               dangxuat             đóng phiên PIN
               vohieu               vô hiệu hóa thẻ bằng chữ ký của trường
               gui <hex>            gửi APDU thô, ví dụ: gui 80 10 00 00 00
@@ -52,6 +55,9 @@ public final class Console {
     private final ApduLog log = new ApduLog();
     private final KeyPair schoolKeys;
     private CardSession session;
+    /** Mã và khóa công khai của thẻ phát hành gần nhất; phần mềm chính lưu trong CSDL. */
+    private byte[] issuedId;
+    private RSAPublicKey issuedKey;
 
     Console(CardService service, PrintStream out) throws GeneralSecurityException {
         this.service = service;
@@ -105,9 +111,15 @@ public final class Console {
                     out.println(holder.profile());
                     out.println("Ảnh: " + holder.photo().length + " byte");
                 }
+                case "sdt" -> {
+                    new ProfileService(session()).setPhone(argument(words, 1));
+                    out.println("Đã đổi số điện thoại.");
+                }
+                case "tho" -> out.println(Codec.hex(new ProfileService(session()).readRawProfile()));
+                case "thatgia" -> authenticate();
                 case "dangxuat" -> new PinService(session()).logout();
                 case "vohieu" -> {
-                    new CardIssuer(session()).terminate(schoolKeys.getPrivate());
+                    new CardIssuer(session()).terminate(SchoolSigner.with(schoolKeys.getPrivate()));
                     out.println("Thẻ đã bị vô hiệu vĩnh viễn.");
                 }
                 case "gui" -> session().send(Commands.raw(Codec.unhex(line.trim().substring(3))));
@@ -126,6 +138,14 @@ public final class Console {
         return true;
     }
 
+    private void authenticate() throws CardOpException {
+        if (issuedKey == null) {
+            throw new IllegalArgumentException("chưa có khóa để so: hãy phát hành một thẻ trong lần chạy này trước");
+        }
+        out.println(CardAuthenticator.holdsKey(session(), issuedId, issuedKey) ? "Đúng là thẻ vừa phát hành."
+                : "KHÔNG phải thẻ vừa phát hành.");
+    }
+
     private void issue(String number, String pin) throws CardOpException {
         byte[] cardId = new byte[Commands.CARD_ID_LEN];
         long id = Long.parseUnsignedLong(number);
@@ -133,10 +153,11 @@ public final class Console {
             cardId[i] = (byte) id;
         }
         char[] puk = randomDigits(Commands.PUK_LEN);
-        RSAPublicKey cardKey = new CardIssuer(session()).issue(cardId, pin.toCharArray(), puk,
-                (RSAPublicKey) schoolKeys.getPublic(), SAMPLE, new byte[0]);
+        issuedKey = new CardIssuer(session()).issue(cardId, pin.toCharArray(), puk,
+                (RSAPublicKey) schoolKeys.getPublic(), SAMPLE, new byte[0], key -> { });
+        issuedId = cardId;
         out.println("Đã phát hành. PUK (ghi lại, chỉ hiện một lần): " + new String(puk));
-        out.println("Khóa công khai của thẻ: " + cardKey.getModulus().toString(16).substring(0, 32) + "...");
+        out.println("Khóa công khai của thẻ: " + issuedKey.getModulus().toString(16).substring(0, 32) + "...");
     }
 
     private static char[] randomDigits(int length) {

@@ -26,9 +26,12 @@
             </HBox>
             <HBox spacing="12" alignment="CENTER_LEFT" minHeight="30">
                 <Label fx:id="state" styleClass="state"/>
-                <Label fx:id="detail"/>
+                <Label fx:id="verdict" styleClass="state"/>
                 <Label fx:id="pinBadge" text="Đã nhập PIN" styleClass="pin-open"/>
+                <Label fx:id="detail"/>
                 <ProgressIndicator fx:id="progress" prefWidth="22" prefHeight="22" maxWidth="22" maxHeight="22"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Label fx:id="database" styleClass="hint"/>
             </HBox>
         </VBox>
     </top>
@@ -37,8 +40,9 @@
         <VBox styleClass="nav" prefWidth="206" minWidth="206">
             <Label text="QUẢN TRỊ" styleClass="nav-title"/>
             <ToggleButton text="Phát hành thẻ" userData="issue" selected="true" toggleGroup="$nav" onAction="#open"/>
+            <ToggleButton text="Sửa hồ sơ" userData="edit" toggleGroup="$nav" onAction="#open"/>
             <ToggleButton text="Mở khóa bằng PUK" userData="unblock" toggleGroup="$nav" onAction="#open"/>
-            <ToggleButton text="Quản lý thẻ" userData="cards" toggleGroup="$nav" onAction="#open" styleClass="draft"/>
+            <ToggleButton text="Quản lý thẻ" userData="cards" toggleGroup="$nav" onAction="#open"/>
             <ToggleButton text="Nạp tiền" userData="topup" toggleGroup="$nav" onAction="#open" styleClass="draft"/>
             <ToggleButton text="Báo cáo" userData="report" toggleGroup="$nav" onAction="#open" styleClass="draft"/>
             <Label text="THU NGÂN" styleClass="nav-title"/>
@@ -48,6 +52,8 @@
             <ToggleButton text="Hồ sơ trên thẻ" userData="profile" toggleGroup="$nav" onAction="#open"/>
             <ToggleButton text="Đổi PIN" userData="change-pin" toggleGroup="$nav" onAction="#open"/>
             <ToggleButton text="Kiosk tra cứu" userData="kiosk" toggleGroup="$nav" onAction="#open" styleClass="draft"/>
+            <Label text="DEMO BẢO MẬT" styleClass="nav-title"/>
+            <ToggleButton text="Thử tấn công thẻ" userData="attack" toggleGroup="$nav" onAction="#open"/>
             <Region VBox.vgrow="ALWAYS"/>
             <Label text="Mục chữ nghiêng là màn dựng tĩnh, chạy thật ở đợt 3." wrapText="true" styleClass="nav-note"/>
         </VBox>

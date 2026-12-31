@@ -1,50 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
-<!-- Màn dựng tĩnh cho báo cáo đợt 1: chưa có controller, dữ liệu là mẫu. Chạy thật ở đợt 3. -->
-<VBox xmlns:fx="http://javafx.com/fxml/1" styleClass="screen">
+<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="canteen.desktop.ui.CardsView" styleClass="screen">
     <Label text="Quản lý thẻ" styleClass="title"/>
-    <Label text="Màn dựng tĩnh, dữ liệu mẫu. Lệnh thật sẽ dùng: UNBLOCK_PIN, TERMINATE, TOPUP." styleClass="draft-note"/>
     <HBox spacing="10" alignment="CENTER_LEFT">
-        <TextField promptText="Tìm theo mã SV, tên hoặc mã thẻ" prefWidth="320"/>
-        <Button text="Tìm" styleClass="primary"/>
+        <TextField fx:id="search" promptText="Tìm theo mã SV, tên hoặc mã thẻ" prefWidth="320" onAction="#find"/>
+        <Button fx:id="findButton" text="Tìm" onAction="#find" styleClass="primary"/>
         <Region HBox.hgrow="ALWAYS"/>
-        <Button text="Báo mất"/>
-        <Button text="Vô hiệu"/>
-        <Button text="Cấp lại thẻ"/>
+        <Button fx:id="lost" text="Báo mất" onAction="#toggleLost" minWidth="110"/>
     </HBox>
-    <GridPane styleClass="card, form">
-        <columnConstraints>
-            <ColumnConstraints minWidth="110"/>
-            <ColumnConstraints minWidth="190"/>
-            <ColumnConstraints minWidth="130"/>
-            <ColumnConstraints minWidth="130"/>
-            <ColumnConstraints minWidth="110"/>
-        </columnConstraints>
-        <Label text="Mã SV" styleClass="hint" GridPane.columnIndex="0"/>
-        <Label text="Họ tên" styleClass="hint" GridPane.columnIndex="1"/>
-        <Label text="Trạng thái" styleClass="hint" GridPane.columnIndex="2"/>
-        <Label text="Ngày phát hành" styleClass="hint" GridPane.columnIndex="3"/>
-        <Label text="Số dư cuối" styleClass="hint" GridPane.columnIndex="4"/>
-        <Label text="CT070244" GridPane.columnIndex="0" GridPane.rowIndex="1"/>
-        <Label text="Nguyễn Văn An" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
-        <Label text="Hoạt động" GridPane.columnIndex="2" GridPane.rowIndex="1"/>
-        <Label text="02/12/2026" GridPane.columnIndex="3" GridPane.rowIndex="1"/>
-        <Label text="175.000 đ" GridPane.columnIndex="4" GridPane.rowIndex="1"/>
-        <Label text="CT070118" GridPane.columnIndex="0" GridPane.rowIndex="2"/>
-        <Label text="Trần Thị Bình" GridPane.columnIndex="1" GridPane.rowIndex="2"/>
-        <Label text="Khóa PIN" GridPane.columnIndex="2" GridPane.rowIndex="2"/>
-        <Label text="02/12/2026" GridPane.columnIndex="3" GridPane.rowIndex="2"/>
-        <Label text="62.000 đ" GridPane.columnIndex="4" GridPane.rowIndex="2"/>
-        <Label text="AT180305" GridPane.columnIndex="0" GridPane.rowIndex="3"/>
-        <Label text="Lê Quốc Cường" GridPane.columnIndex="1" GridPane.rowIndex="3"/>
-        <Label text="Báo mất" GridPane.columnIndex="2" GridPane.rowIndex="3"/>
-        <Label text="01/12/2026" GridPane.columnIndex="3" GridPane.rowIndex="3"/>
-        <Label text="240.000 đ" GridPane.columnIndex="4" GridPane.rowIndex="3"/>
-        <Label text="DT060127" GridPane.columnIndex="0" GridPane.rowIndex="4"/>
-        <Label text="Phạm Thu Dung" GridPane.columnIndex="1" GridPane.rowIndex="4"/>
-        <Label text="Vô hiệu" GridPane.columnIndex="2" GridPane.rowIndex="4"/>
-        <Label text="28/11/2026" GridPane.columnIndex="3" GridPane.rowIndex="4"/>
-        <Label text="0 đ" GridPane.columnIndex="4" GridPane.rowIndex="4"/>
-    </GridPane>
+    <TableView fx:id="table" prefHeight="250"/>
+    <Label text="Nạp tiền, cấp lại thẻ và hoàn số dư làm ở đợt 3." styleClass="hint"/>
 </VBox>

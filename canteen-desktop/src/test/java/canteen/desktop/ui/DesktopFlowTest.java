@@ -7,11 +7,17 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import canteen.api.CardState;
+import canteen.desktop.data.CardRow;
+import canteen.desktop.data.Student;
+import canteen.desktop.service.Verdict;
 import canteen.host.CardHost;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.io.File;
+import java.nio.file.Files;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
@@ -24,6 +30,7 @@ import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.TableView;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextInputControl;
 import javafx.scene.control.ToggleButton;
@@ -69,7 +76,7 @@ public class DesktopFlowTest {
         host.create("the-A");
         host.create("the-B");
         fx(() -> {
-            model = new AppModel(host.port());
+            model = new AppModel(host.port(), files.getRoot().toPath().resolve("du-lieu"));
             root = Views.load("main", model);
             new Scene(root, 1180, 780);
             return null;
@@ -194,7 +201,7 @@ public class DesktopFlowTest {
 
     /** Phát hành qua đủ 4 bước, trả về PUK hiện trên màn hình. */
     private String issue(File photo) throws Exception {
-        pressText("Điền dữ liệu mẫu");
+        pick("CT070244");
         press("next");
         if (photo != null) {
             IssueView view = (IssueView) fx(() -> root.lookup("#next").getParent().getParent().getUserData());
@@ -209,6 +216,25 @@ public class DesktopFlowTest {
         type("again", "123456");
         assertEquals("Phát hành xong. Thẻ đã chuyển sang Hoạt động.", press("next"));
         return ((Label) find("resultPuk")).getText();
+    }
+
+    /** Chọn một người có sẵn trong CSDL để điền vào form. */
+    private void pick(String studentId) throws Exception {
+        ComboBox<Student> picker = find("picker");
+        until("đọc xong danh sách", () -> !picker.getItems().isEmpty());
+        fx(() -> {
+            picker.setValue(picker.getItems().stream().filter(p -> p.studentId().equals(studentId)).findFirst().orElseThrow());
+            return null;
+        });
+    }
+
+    private Verdict.Kind verdict() throws Exception {
+        return fx(() -> model.verdictProperty().get() == null ? null : model.verdictProperty().get().kind());
+    }
+
+    private String text(String id) throws Exception {
+        Node node = find(id);
+        return node instanceof Label label ? label.getText() : ((TextInputControl) node).getText();
     }
 
     private String enterPin(String pin) throws Exception {
@@ -284,6 +310,117 @@ public class DesktopFlowTest {
         assertTrue(log.contains("VERIFY_PIN") && log.contains("63 C2") && log.contains("69 83"));
     }
 
+    // ---- Kịch bản demo đợt 2 ----
+
+    @Test
+    public void kichBanDemoDot2() throws Exception {
+        assertEquals("CSDL: H2 trong máy", text("database"));
+        insert("the-A");
+        String puk = issue(photo());
+        assertEquals("phát hành xong là thẻ thật", Verdict.Kind.GENUINE, verdict());
+
+        // Đọc trộm: không cần PIN nhưng chỉ thấy bản mã
+        goTo("attack");
+        press("steal");
+        String raw = text("raw");
+        assertTrue(raw, raw.startsWith("IV") && raw.contains("Khối ảnh đầu tiên"));
+        assertFalse("không lộ mã SV", raw.contains("CT070244") || raw.contains("0912345678"));
+        assertTrue("đọc đúng cách thì phải có PIN", press("readNormally").contains("6982"));
+        goTo("pin");
+        enterPin("123456");
+        goTo("attack");
+        press("readNormally");
+        assertTrue(text("plain"), text("plain").contains("CT070244"));
+
+        // Đổi PIN xong dữ liệu vẫn đọc được, bản mã không đổi
+        press("steal");
+        String before = text("raw");
+        goTo("change-pin");
+        type("oldPin", "123456");
+        type("newPin", "654321");
+        type("again", "654321");
+        pressText("Đổi PIN");
+        goTo("attack");
+        press("steal");
+        assertEquals("đổi PIN không phải mã hóa lại hồ sơ", before, text("raw"));
+        goTo("pin");
+        enterPin("654321");
+        goTo("profile");
+        assertEquals("Nguyễn Văn An", text("fullName"));
+
+        // Chủ thẻ đổi SĐT, phòng quản lý sửa lớp và gia hạn
+        type("newPhone", "0355 998 877");
+        assertTrue(press("savePhone").startsWith("Đã đổi SĐT"));
+        assertEquals("0355998877", text("phone"));
+        goTo("edit");
+        assertEquals("Nguyễn Văn An · CT070244", text("owner"));
+        assertTrue(press("save").contains("Chưa có gì thay đổi"));
+        type("className", "AT19A");
+        String expiry = LocalDate.now().plusYears(5).format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+        type("expiry", expiry);
+        assertTrue(press("save").startsWith("Thẻ đã kiểm chữ ký"));
+        goTo("profile");
+        assertEquals("AT19A", text("className"));
+        assertEquals(expiry, text("expiry"));
+
+        // Thẻ giả bị chặn, thẻ thật vẫn dùng được
+        goTo("attack");
+        assertTrue(press("forge").startsWith("Thẻ giả"));
+        assertEquals(Verdict.Kind.FORGED, verdict());
+        assertEquals("gia-1", fx(() -> ((ComboBox<?>) root.lookup("#cards")).getValue()));
+        goTo("pin");
+        assertTrue("đúng PIN của thẻ giả cũng không được nhận", enterPin("123456").startsWith("Thẻ giả"));
+        assertFalse(fx(() -> model.pinOpenProperty().get()));
+        insert("the-A");
+        assertEquals(Verdict.Kind.GENUINE, verdict());
+
+        // Khóa PIN rồi mở bằng PUK lấy từ CSDL
+        for (int i = 0; i < 3; i++) {
+            enterPin("000000");
+        }
+        goTo("unblock");
+        press("fetchPuk");
+        assertEquals(puk, text("puk"));
+        type("newPin", "111222");
+        type("again", "111222");
+        assertTrue(pressText("Mở khóa").startsWith("Đã mở khóa"));
+
+        // Báo mất
+        goTo("cards");
+        settle();
+        TableView<CardRow> table = find("table");
+        assertEquals(1, (int) fx(() -> table.getItems().size()));
+        fx(() -> {
+            table.getSelectionModel().select(0);
+            return null;
+        });
+        assertTrue(press("lost").contains("báo mất"));
+        assertEquals(Verdict.Kind.LOST, verdict());
+        assertEquals("bấm nhầm thì hoàn lại được ngay", "Đã tìm thấy", ((Button) find("lost")).getText());
+        assertTrue(press("lost").startsWith("Đã bỏ báo mất"));
+        assertEquals(Verdict.Kind.GENUINE, verdict());
+    }
+
+    @Test
+    public void csdlLoiThiBaoRoVaChanThaoTac() throws Exception {
+        java.nio.file.Path folder = files.getRoot().toPath().resolve("hong");
+        Files.createDirectories(folder);
+        Files.writeString(folder.resolve("can-tin.properties"),
+                "db.url=jdbc:mysql://127.0.0.1:1/khong_co\nkeystore.password=abc12345\n");
+        fx(() -> {
+            model.close();
+            model = new AppModel(host.port(), folder);
+            root = Views.load("main", model);
+            new Scene(root, 1180, 780);
+            return null;
+        });
+        String notice = settle();
+        assertTrue(notice, notice.contains("Lỗi CSDL"));
+        assertEquals("CSDL: LỖI", text("database"));
+        insert("the-A");
+        assertEquals(Verdict.Kind.UNCHECKED, verdict());
+    }
+
     @Test
     public void rutTheThiManHinhXoaThongTinCaNhan() throws Exception {
         insert("the-A");
@@ -304,7 +441,7 @@ public class DesktopFlowTest {
         assertTrue("chưa cắm thẻ", press("next").contains("cắm một thẻ trắng"));
         insert("the-A");
         assertTrue(press("next").contains("Chưa nhập Mã SV"));
-        pressText("Điền dữ liệu mẫu");
+        pick("CT070244");
         type("birthDate", "31/02/2004");
         assertTrue(press("next").contains("Ngày sinh phải có dạng"));
         type("birthDate", "2/1/2004");
@@ -324,7 +461,7 @@ public class DesktopFlowTest {
         issue(null);
         pressText("Phát hành thẻ khác");
         assertEquals("PUK không còn trên màn hình", "", ((Label) find("resultPuk")).getText());
-        pressText("Điền dữ liệu mẫu");
+        pick("CT070244");
         assertTrue(press("next").contains("đã phát hành"));
     }
 
@@ -354,8 +491,8 @@ public class DesktopFlowTest {
 
     @Test
     public void moiManHinhDeuMoDuoc() throws Exception {
-        for (String screen : new String[] {"issue", "unblock", "cards", "topup", "report", "pos", "pin", "profile",
-                "change-pin", "kiosk"}) {
+        for (String screen : new String[] {"issue", "edit", "unblock", "cards", "topup", "report", "pos", "pin", "profile",
+                "change-pin", "kiosk", "attack"}) {
             goTo(screen);
             assertNotNull(find("content"));
         }
