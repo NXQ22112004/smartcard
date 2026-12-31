@@ -1,57 +1,49 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<?import canteen.desktop.ui.Bars?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
-<!-- Màn dựng tĩnh cho báo cáo đợt 1: chưa có controller, dữ liệu là mẫu. Chạy thật ở đợt 3. -->
-<VBox xmlns:fx="http://javafx.com/fxml/1" styleClass="screen">
-    <Label text="Kiosk tra cứu" styleClass="title"/>
-    <Label text="Màn dựng tĩnh, dữ liệu mẫu. Lệnh thật sẽ dùng: GET_BALANCE, GET_HISTORY, SET_LIMIT." styleClass="draft-note"/>
-    <HBox spacing="14">
-        <VBox styleClass="tile">
-            <Label text="Số dư" styleClass="hint"/>
-            <Label text="175.000 đ" styleClass="big-number"/>
-        </VBox>
-        <VBox styleClass="tile">
-            <Label text="Đã chi hôm nay" styleClass="hint"/>
-            <Label text="40.000 đ" styleClass="big-number"/>
-        </VBox>
-        <VBox styleClass="tile">
-            <Label text="Hạn mức mỗi ngày" styleClass="hint"/>
-            <Label text="100.000 đ" styleClass="big-number"/>
-        </VBox>
-    </HBox>
-    <Label text="10 giao dịch gần nhất trên thẻ"/>
-    <GridPane styleClass="card, form">
-        <columnConstraints>
-            <ColumnConstraints minWidth="110"/>
-            <ColumnConstraints minWidth="130"/>
-            <ColumnConstraints minWidth="120"/>
-            <ColumnConstraints minWidth="120"/>
-            <ColumnConstraints minWidth="90"/>
-        </columnConstraints>
-        <Label text="Ngày" styleClass="hint" GridPane.columnIndex="0"/>
-        <Label text="Loại" styleClass="hint" GridPane.columnIndex="1"/>
-        <Label text="Số tiền" styleClass="hint" GridPane.columnIndex="2"/>
-        <Label text="Số dư sau" styleClass="hint" GridPane.columnIndex="3"/>
-        <Label text="Số thứ tự" styleClass="hint" GridPane.columnIndex="4"/>
-        <Label text="03/12/2026" GridPane.columnIndex="0" GridPane.rowIndex="1"/>
-        <Label text="Thanh toán" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
-        <Label text="−40.000 đ" GridPane.columnIndex="2" GridPane.rowIndex="1"/>
-        <Label text="175.000 đ" GridPane.columnIndex="3" GridPane.rowIndex="1"/>
-        <Label text="11" GridPane.columnIndex="4" GridPane.rowIndex="1"/>
-        <Label text="02/12/2026" GridPane.columnIndex="0" GridPane.rowIndex="2"/>
-        <Label text="Thanh toán" GridPane.columnIndex="1" GridPane.rowIndex="2"/>
-        <Label text="−35.000 đ" GridPane.columnIndex="2" GridPane.rowIndex="2"/>
-        <Label text="215.000 đ" GridPane.columnIndex="3" GridPane.rowIndex="2"/>
-        <Label text="10" GridPane.columnIndex="4" GridPane.rowIndex="2"/>
-        <Label text="02/12/2026" GridPane.columnIndex="0" GridPane.rowIndex="3"/>
-        <Label text="Nạp tiền" GridPane.columnIndex="1" GridPane.rowIndex="3"/>
-        <Label text="+200.000 đ" GridPane.columnIndex="2" GridPane.rowIndex="3"/>
-        <Label text="250.000 đ" GridPane.columnIndex="3" GridPane.rowIndex="3"/>
-        <Label text="9" GridPane.columnIndex="4" GridPane.rowIndex="3"/>
-        <Label text="01/12/2026" GridPane.columnIndex="0" GridPane.rowIndex="4"/>
-        <Label text="Thanh toán" GridPane.columnIndex="1" GridPane.rowIndex="4"/>
-        <Label text="−30.000 đ" GridPane.columnIndex="2" GridPane.rowIndex="4"/>
-        <Label text="50.000 đ" GridPane.columnIndex="3" GridPane.rowIndex="4"/>
-        <Label text="8" GridPane.columnIndex="4" GridPane.rowIndex="4"/>
-    </GridPane>
+<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="canteen.desktop.ui.KioskView" styleClass="screen">
+    <fx:define>
+        <ToggleGroup fx:id="source"/>
+    </fx:define>
+    <Label text="Ví của tôi" styleClass="title"/>
+    <Label fx:id="ask" text="Mời bạn cắm thẻ và nhập PIN ở mục Nhập PIN trước." styleClass="hint"/>
+    <VBox fx:id="content" spacing="12">
+        <HBox spacing="14">
+            <VBox styleClass="tile">
+                <Label text="Số dư" styleClass="hint"/>
+                <Label fx:id="balance" styleClass="big-number"/>
+            </VBox>
+            <VBox styleClass="tile">
+                <Label text="Đã chi hôm nay" styleClass="hint"/>
+                <Label fx:id="spent" styleClass="big-number"/>
+            </VBox>
+            <VBox styleClass="tile">
+                <Label text="Hạn mức mỗi ngày" styleClass="hint"/>
+                <Label fx:id="limit" styleClass="big-number"/>
+            </VBox>
+            <VBox spacing="6" styleClass="tile">
+                <Label text="Tự hạ hạn mức" styleClass="hint"/>
+                <HBox spacing="6">
+                    <TextField fx:id="newLimit" promptText="50.000" prefWidth="90" onAction="#lowerLimit"/>
+                    <Button fx:id="lower" text="Hạ" onAction="#lowerLimit" minWidth="50"/>
+                </HBox>
+            </VBox>
+        </HBox>
+        <HBox spacing="14">
+            <VBox spacing="8">
+                <HBox spacing="14" alignment="CENTER_LEFT">
+                    <Label text="Lịch sử" styleClass="subtitle"/>
+                    <RadioButton fx:id="fromCard" text="10 lần gần nhất, trên thẻ" selected="true" toggleGroup="$source" onAction="#showHistory"/>
+                    <RadioButton fx:id="fromBook" text="Đầy đủ, trong CSDL" toggleGroup="$source" onAction="#showHistory"/>
+                </HBox>
+                <TableView fx:id="history" prefHeight="262" minWidth="484" prefWidth="484"/>
+            </VBox>
+            <VBox spacing="8" minWidth="310" styleClass="card" HBox.hgrow="ALWAYS">
+                <Label text="Chi tiêu theo tuần" styleClass="subtitle"/>
+                <Bars fx:id="weeks"/>
+                <Label text="Nghìn đồng, tính từ thứ Hai. Lấy trong CSDL, gồm cả các thẻ cũ của bạn." wrapText="true" styleClass="hint"/>
+            </VBox>
+        </HBox>
+    </VBox>
 </VBox>

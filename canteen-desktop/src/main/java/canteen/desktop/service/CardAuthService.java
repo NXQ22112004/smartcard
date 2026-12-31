@@ -58,6 +58,8 @@ public final class CardAuthService implements CardDesk.Gate {
                 cards.activate(cardId, LocalDateTime.now());
                 yield usable(row);
             }
+            // Sổ ghi vô hiệu mà chip còn chạy: lệnh vô hiệu chưa tới được thẻ
+            case TERMINATED -> new Verdict(Kind.REPLACED, "Trường đã hủy thẻ này");
             case ACTIVE -> usable(row);
         };
     }

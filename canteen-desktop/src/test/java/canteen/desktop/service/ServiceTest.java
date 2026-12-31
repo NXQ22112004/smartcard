@@ -124,9 +124,7 @@ public class ServiceTest {
 
     @Test
     public void maTheTheoGioPhatHanh() {
-        long id = new IssuanceService(null, null, null, null).nextCardId(LocalDateTime.of(2026, 12, 31, 8, 5, 9));
-        assertEquals(20261231080509L, id / 1000);
-        assertTrue(id > 0);
+        assertEquals(20261231080509042L, IssuanceService.cardIdAt(LocalDateTime.of(2026, 12, 31, 8, 5, 9), 42));
     }
 
     /** Thẻ bị rút giữa chừng rồi cắm lại: lần gọi sau phải tự mở phiên mới, không kẹt ở phiên cũ. */
@@ -168,7 +166,7 @@ public class ServiceTest {
             if (pulled) {
                 throw new CardOpException(Kind.DISCONNECTED, "Mất kết nối với thẻ");
             }
-            return Codec.unhex(apdu[1] == 0x10 ? "12 01 07 03 05 00 00 00 00 00 00 00 00 00 00 03 E9 90 00" : "90 00");
+            return Codec.unhex(apdu[1] == 0x10 ? "13 01 07 03 05 00 00 00 00 00 00 00 00 00 00 03 E9 90 00" : "90 00");
         }
     }
 

@@ -27,7 +27,6 @@
 .nav .toggle-button { -fx-max-width: Infinity; -fx-alignment: CENTER_LEFT; -fx-background-color: transparent; -fx-background-radius: 6; -fx-padding: 6 10 6 10; -fx-text-fill: -ink; -fx-cursor: hand; }
 .nav .toggle-button:hover { -fx-background-color: #eef2f4; }
 .nav .toggle-button:selected { -fx-background-color: -main-soft; -fx-text-fill: -main; -fx-font-weight: bold; }
-.nav .draft { -fx-font-style: italic; -fx-text-fill: -soft; }
 .work { -fx-padding: 12 18 6 18; -fx-spacing: 8; }
 .plain, .plain > .viewport { -fx-background-color: transparent; -fx-padding: 0; }
 .split-pane { -fx-padding: 0; -fx-background-color: transparent; }
@@ -76,6 +75,7 @@
 
 .pin-field { -fx-font-size: 20px; }
 .pin-pad { -fx-hgap: 8; -fx-vgap: 8; }
+.pin-gate .pin-key { -fx-pref-height: 43; }
 .pin-key { -fx-pref-width: 66; -fx-pref-height: 52; -fx-min-width: 66; -fx-font-size: 18px; -fx-padding: 0; }
 
 /* Nhật ký APDU */
@@ -85,10 +85,20 @@
 
 .dump { -fx-font-size: 12px; }
 
-/* Màn dựng tĩnh */
-.draft-note { -fx-background-color: -warm-soft; -fx-text-fill: -warm; -fx-background-radius: 6; -fx-padding: 6 12 6 12; }
-.dish { -fx-pref-width: 142; -fx-pref-height: 74; -fx-content-display: BOTTOM; -fx-text-alignment: center; }
-.big-number { -fx-font-size: 26px; -fx-font-weight: bold; -fx-text-fill: -main; }
-.tile { -fx-background-color: white; -fx-border-color: -line; -fx-border-radius: 8; -fx-background-radius: 8; -fx-padding: 14 18 14 18; -fx-spacing: 2; -fx-pref-width: 190; }
+/* Bán hàng, ví, báo cáo */
+.big { -fx-font-size: 17px; -fx-padding: 10 14 10 14; }
+.small { -fx-padding: 0 8 0 8; -fx-min-width: 28; }
+.cart-row { -fx-alignment: CENTER_LEFT; }
+.dish { -fx-pref-width: 130; -fx-pref-height: 66; -fx-text-alignment: center; }
+.big-number { -fx-font-size: 24px; -fx-font-weight: bold; -fx-text-fill: -main; }
+.bad-number { -fx-text-fill: -bad; }
+.tile { -fx-background-color: white; -fx-border-color: -line; -fx-border-radius: 8; -fx-background-radius: 8; -fx-padding: 12 16 12 16; -fx-spacing: 2; -fx-pref-width: 200; }
 .row-total { -fx-font-size: 18px; -fx-font-weight: bold; }
-.bar { -fx-accent: -main; -fx-pref-height: 20; }
+.slip { -fx-background-color: white; -fx-spacing: 5; -fx-min-width: 290; }
+.slip-total .label { -fx-font-weight: bold; -fx-font-size: 16px; }
+.alert-row { -fx-background-color: -bad-soft; }
+.bars { -fx-spacing: 0; }
+.bar-mark { -fx-background-color: -main; -fx-background-radius: 4 4 0 0; }
+.bar-base { -fx-background-color: -line; -fx-min-height: 1; -fx-max-height: 1; }
+.bar-label { -fx-font-size: 11.5px; }
+.bar-value { -fx-font-weight: bold; }

@@ -2,17 +2,16 @@ package canteen.desktop.ui;
 
 import canteen.desktop.data.CardRow;
 import canteen.desktop.data.CardRow.Status;
+import canteen.desktop.service.Money;
 import canteen.desktop.service.ProfileForm;
-import java.util.function.Function;
-import javafx.beans.property.ReadOnlyStringWrapper;
+import canteen.desktop.service.Verdict;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 
-/** Sổ thẻ của trường: tìm thẻ, báo mất. */
+/** Sổ thẻ của trường: tìm thẻ, báo mất, vô hiệu thẻ đang cắm. */
 public final class CardsView implements Views.Screen {
 
     private final AppModel model;
@@ -20,6 +19,10 @@ public final class CardsView implements Views.Screen {
     @FXML private TextField search;
     @FXML private TableView<CardRow> table;
     @FXML private Button lost;
+    @FXML private Button terminate;
+    @FXML private Label terminateHint;
+    /** Việc không làm lại được nên phải bấm hai lần. */
+    private boolean armed;
 
     public CardsView(AppModel model) {
         this.model = model;
@@ -27,22 +30,18 @@ public final class CardsView implements Views.Screen {
 
     @FXML
     private void initialize() {
-        column("Mã thẻ", 170, row -> Long.toString(row.cardId()));
-        column("Mã SV", 100, CardRow::studentId);
-        column("Họ tên", 190, CardRow::fullName);
-        column("Trạng thái", 130, row -> row.status().label());
-        column("Ngày phát hành", 130, row -> row.issuedAt() == null ? "" : row.issuedAt().format(ProfileForm.DATE));
-        column("Hạn thẻ", 110, row -> row.expiry().format(ProfileForm.DATE));
-        table.setPlaceholder(new Label("Chưa có thẻ nào khớp"));
+        Tables.text(table, "Mã thẻ", 160, row -> Long.toString(row.cardId()));
+        Tables.text(table, "Mã SV", 95, CardRow::studentId);
+        Tables.text(table, "Họ tên", 180, CardRow::fullName);
+        Tables.text(table, "Trạng thái", 135, row -> row.status().label());
+        Tables.number(table, "Số dư trong sổ", 120, row -> Money.text(row.lastBalance()));
+        Tables.text(table, "Phát hành", 100, row -> row.issuedAt() == null ? "" : row.issuedAt().format(ProfileForm.DATE));
+        Tables.text(table, "Hạn thẻ", 100, row -> row.expiry().format(ProfileForm.DATE));
+        Tables.whenEmpty(table, "Chưa có thẻ nào khớp");
+        model.verdictProperty().addListener((o, was, now) -> arm(false));
+        arm(false);
         table.getSelectionModel().selectedItemProperty().addListener((o, was, now) -> showAction(now));
         showAction(null);
-    }
-
-    private void column(String title, double width, Function<CardRow, String> text) {
-        TableColumn<CardRow, String> column = new TableColumn<>(title);
-        column.setPrefWidth(width);
-        column.setCellValueFactory(cell -> new ReadOnlyStringWrapper(text.apply(cell.getValue())));
-        table.getColumns().add(column);
     }
 
     private void showAction(CardRow row) {
@@ -76,11 +75,43 @@ public final class CardsView implements Views.Screen {
         });
     }
 
-    @Override
-    public void shown() {
-        find();
+    // ---- Vô hiệu thẻ đang cắm ----
+
+    private void arm(boolean on) {
+        Verdict verdict = model.verdictProperty().get();
+        boolean genuine = verdict != null && verdict.kind().provenGenuine();
+        armed = on && genuine;
+        terminate.setDisable(!genuine);
+        terminate.setText(armed ? "Bấm lần nữa để vô hiệu" : "Vô hiệu thẻ đang cắm");
+        terminateHint.setText(armed ? "Không có cách nào làm thẻ này sống lại. Số dư còn lại chuyển sang thẻ mới khi cấp lại."
+                : genuine ? "Dùng khi thu hồi thẻ hỏng, thẻ cũ. Thẻ không nhận lệnh nào nữa, vĩnh viễn."
+                : "Cắm thẻ cần thu hồi vào đầu đọc.");
+    }
+
+    @FXML
+    private void terminate() {
+        if (!armed) {
+            arm(true);
+            return;
+        }
+        arm(false);
+        model.background(() -> {
+            model.backend().terminate(model.desk());
+            return model.desk().connect();
+        }, found -> {
+            find();
+            model.showCard(found, "Thẻ đã bị vô hiệu vĩnh viễn");
+        });
     }
 
     @Override
-    public void hidden() { }
+    public void shown() {
+        find();
+        arm(false);
+    }
+
+    @Override
+    public void hidden() {
+        arm(false);
+    }
 }

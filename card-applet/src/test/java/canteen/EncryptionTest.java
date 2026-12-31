@@ -117,8 +117,9 @@ public class EncryptionTest extends AppletTestBase {
         assertEquals("500 = 2 × 240 + 20, làm tròn lên bội 16", 32, rawPhotoBlock(2).length);
         assertSw(0x6A86, Commands.readRawPhotoBlock(3));
         assertSw(0x6A86, Codec.unhex("80 F1 01 01 00"));
+        assertSw(0x6A86, Codec.unhex("80 F1 03 01 00"));
         for (int p1 = 0; p1 < 256; p1++) {
-            if (p1 != 1 && p1 != 2) {
+            if (p1 < 1 || p1 > 3) {
                 assertSw(0x6A86, Codec.unhex(String.format("80 F1 %02X 00 00", p1)));
             }
         }

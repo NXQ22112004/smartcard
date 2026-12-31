@@ -67,7 +67,7 @@ public class CardOpException extends Exception {
             case Sw.WRONG_STATE -> Kind.WRONG_STATE;
             case Sw.INSUFFICIENT_FUNDS -> Kind.INSUFFICIENT_FUNDS;
             case Sw.DAILY_LIMIT, Sw.WALLET_FULL -> Kind.LIMIT_EXCEEDED;
-            case Sw.BAD_SCHOOL_SIGNATURE -> Kind.BAD_SIGNATURE;
+            case Sw.BAD_SCHOOL_SIGNATURE, Sw.WRONG_COUNTER -> Kind.BAD_SIGNATURE;
             case Sw.APPLET_NOT_FOUND -> Kind.INCOMPATIBLE;
             default -> Kind.OTHER;
         };

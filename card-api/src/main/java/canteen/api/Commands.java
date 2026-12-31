@@ -10,8 +10,8 @@ import java.util.Arrays;
  */
 public final class Commands {
 
-    /** Phiên bản 1.2 của bảng lệnh; phải trùng với byte đầu của GET_STATUS. */
-    public static final int PROTOCOL_VERSION = 0x12;
+    /** Phiên bản 1.3 của bảng lệnh; phải trùng với byte đầu của GET_STATUS. */
+    public static final int PROTOCOL_VERSION = 0x13;
 
     public static final byte[] PACKAGE_AID = Codec.unhex("F0 43 41 4E 54 45 45 4E");
     public static final byte[] APPLET_AID = Codec.unhex("F0 43 41 4E 54 45 45 4E 01");
@@ -139,6 +139,11 @@ public final class Commands {
     /** Chỉ để demo: khối ảnh đã mã hóa. */
     public static Command readRawPhotoBlock(int block) {
         return read("READ_RAW ảnh", 0xF1, 0x02, block);
+    }
+
+    /** Chỉ để demo: IV 16, ví đã mã hóa 16, rồi 10 ô lịch sử đã mã hóa. */
+    public static Command readRawWallet() {
+        return read("READ_RAW ví", 0xF1, 0x03, 0);
     }
 
     // ---- Mảng 4: xác thực thẻ ----

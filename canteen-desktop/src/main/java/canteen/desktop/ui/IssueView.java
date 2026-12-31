@@ -6,6 +6,7 @@ import canteen.api.Commands;
 import canteen.api.ProfileRecord;
 import canteen.desktop.data.Student;
 import canteen.desktop.service.IssuanceService.IssuedCard;
+import canteen.desktop.service.Money;
 import canteen.desktop.service.PhotoCodec;
 import canteen.desktop.service.ProfileForm;
 import java.awt.image.BufferedImage;
@@ -68,6 +69,7 @@ public final class IssueView implements Views.Screen {
     @FXML private Label resultName;
     @FXML private Label resultId;
     @FXML private Label resultPuk;
+    @FXML private Label resultMoney;
 
     public IssueView(AppModel model) {
         this.model = model;
@@ -94,6 +96,7 @@ public final class IssueView implements Views.Screen {
         });
         pad.attach(pin, again);
         back.managedProperty().bind(back.visibleProperty());
+        resultMoney.managedProperty().bind(resultMoney.visibleProperty());
         restart();
     }
 
@@ -243,6 +246,10 @@ public final class IssueView implements Views.Screen {
         resultName.setText(profile.fullName() + " · " + profile.studentId());
         resultId.setText(card.cardId());
         resultPuk.setText(card.puk());
+        resultMoney.setText(card.moved() > 0 ? "Đã chuyển " + Money.text(card.moved()) + " từ thẻ cũ sang."
+                : card.toMove() > 0 ? "Thẻ cũ còn " + Money.text(card.toMove()) + " chưa chuyển được, làm nốt ở màn Nạp tiền."
+                : "");
+        resultMoney.setVisible(!resultMoney.getText().isEmpty());
         model.say("Phát hành xong. Thẻ đã chuyển sang Hoạt động.");
         go(3);
     }

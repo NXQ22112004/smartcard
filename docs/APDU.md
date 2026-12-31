@@ -1,6 +1,6 @@
 # Bảng APDU – Thẻ căn tin trường
 
-Phiên bản **1.2** (byte `12`). Đây là hợp đồng giữa applet và phần mềm. Muốn sửa phải báo cả nhóm, sửa cùng lúc
+Phiên bản **1.3** (byte `13`). Đây là hợp đồng giữa applet và phần mềm. Muốn sửa phải báo cả nhóm, sửa cùng lúc
 ba nơi (file này, `Commands.java`, `CanteenApplet.java`) và tăng `PROTOCOL_VERSION`.
 Test `ContractTest` so mã lệnh trong file này với code, lệch là báo lỗi.
 
@@ -21,7 +21,7 @@ Test `ContractTest` so mã lệnh trong file này với code, lệch là báo l�
 
 ## 2. Bảng lệnh
 
-Cột "Có từ": Nền, Đợt 1 và **Đợt 2** đã chạy. Lệnh ghi đợt 3 chưa viết, thẻ trả `6D00`.
+Mọi lệnh trong bảng đều đã chạy. Cột "Có từ" cho biết lệnh làm ở đợt nào.
 
 | INS | Lệnh | Có từ | Điều kiện | Gửi | Nhận |
 |---|---|---|---|---|---|
@@ -40,22 +40,33 @@ Cột "Có từ": Nền, Đợt 1 và **Đợt 2** đã chạy. Lệnh ghi đợ
 | `30` | WRITE_DATA P1=`03` | Đợt 1 | thẻ trắng, đã ghi đủ khối | tổng độ dài ảnh 2 | – |
 | `31` | READ_DATA P1=`01` | Đợt 1 | đã nhập PIN | – | hồ sơ 112 |
 | `31` | READ_DATA P1=`02`, P2=khối | Đợt 1 | đã nhập PIN | – | ảnh ≤ 240 |
-| `30` | WRITE_DATA P1=`01` | **Đợt 2** | hoạt động, đã nhập PIN | hồ sơ 112 · chữ ký trường 128 | –, counter tăng 1 |
-| `32` | SET_PHONE | **Đợt 2** | đã nhập PIN | SĐT 10 chữ số | – |
-| `F1` | READ_RAW P1=`01` | **Đợt 2** | hoạt động, **không cần PIN** | – | IV 16 · hồ sơ mã hóa 112 |
-| `F1` | READ_RAW P1=`02`, P2=khối | **Đợt 2** | như trên | – | khối ảnh mã hóa ≤ 240 |
-| `50` | INTERNAL_AUTH | **Đợt 2** | hoạt động hoặc khóa PIN | số ngẫu nhiên 16 | chữ ký thẻ 128 |
-| `40` | GET_BALANCE | Đợt 3 | đã nhập PIN | – | số dư 2 · đã chi hôm nay 2 · hạn mức 2 · ngày gần nhất 2 · counter 2 |
-| `41` | TOPUP | Đợt 3 | đã nhập PIN | tiền 2 · ngày 2 · counter 2 · nonce 8 · chữ ký trường 128 | số dư 2 · counter 2 · chữ ký thẻ 128 |
-| `42` | PAY | Đợt 3 | đã nhập PIN | tiền 2 · ngày 2 · nonce 8 | số dư 2 · counter 2 · chữ ký thẻ 128 |
-| `43` | GET_HISTORY | Đợt 3 | đã nhập PIN | – | tối đa 10 bản ghi × 16 |
-| `44` | SET_LIMIT | Đợt 3 | đã nhập PIN | hạn mức 2 (nâng thì thêm chữ ký trường 128) | – |
+| `30` | WRITE_DATA P1=`01` | Đợt 2 | hoạt động, đã nhập PIN | hồ sơ 112 · chữ ký trường 128 | –, counter tăng 1 |
+| `32` | SET_PHONE | Đợt 2 | đã nhập PIN | SĐT 10 chữ số | – |
+| `F1` | READ_RAW P1=`01` | Đợt 2 | hoạt động, **không cần PIN** | – | IV 16 · hồ sơ mã hóa 112 |
+| `F1` | READ_RAW P1=`02`, P2=khối | Đợt 2 | như trên | – | khối ảnh mã hóa ≤ 240 |
+| `F1` | READ_RAW P1=`03` | **Đợt 3** | như trên | – | IV 16 · ví mã hóa 16 · lịch sử mã hóa 160 |
+| `50` | INTERNAL_AUTH | Đợt 2 | hoạt động hoặc khóa PIN | số ngẫu nhiên 16 | chữ ký thẻ 128 |
+| `40` | GET_BALANCE | **Đợt 3** | đã nhập PIN | – | số dư 2 · đã chi hôm nay 2 · hạn mức 2 · ngày gần nhất 2 · counter 2 |
+| `41` | TOPUP | **Đợt 3** | đã nhập PIN | tiền 2 · ngày 2 · counter 2 · nonce 8 · chữ ký trường 128 | số dư 2 · counter 2 · chữ ký thẻ 128 |
+| `42` | PAY | **Đợt 3** | đã nhập PIN | tiền 2 · ngày 2 · nonce 8 | số dư 2 · counter 2 · chữ ký thẻ 128 |
+| `43` | GET_HISTORY | **Đợt 3** | đã nhập PIN | – | tối đa 10 bản ghi × 16, mới nhất đứng trước |
+| `44` | SET_LIMIT | **Đợt 3** | đã nhập PIN | hạn mức 2 (nâng thì thêm chữ ký trường 128) | –, có chữ ký thì counter tăng 1 |
 
 **READ_RAW chỉ để demo** rằng đọc trộm EEPROM chỉ thấy dữ liệu đã mã hóa. Lệnh không bao giờ trả salt và khóa đã
 bọc, vì có hai thứ đó là dò được PIN. Nạp lên thẻ thật thì đổi `DEMO` trong applet thành `false`.
 
 **Phiên PIN:** VERIFY_PIN đúng thì mở phiên và mở khóa dữ liệu (DEK) vào RAM. Phiên đóng khi rút thẻ, LOGOUT, nhập sai PIN, đổi PIN hoặc mở khóa
-bằng PUK. Sau PAY và TOPUP thẻ cũng tự đóng phiên, nên giao dịch nào cũng phải nhập lại PIN.
+bằng PUK. Sau PAY và TOPUP thành công thẻ cũng tự đóng phiên, nên giao dịch nào cũng phải nhập lại PIN.
+
+**Thẻ tự quyết định khi trừ tiền,** không tin phần mềm: tiền phải từ 1 đến 5.000, không quá số dư (`9401`), không quá
+hạn mức còn lại trong ngày (`9403`). Ngày gửi xuống mới hơn ngày gần nhất thì số đã chi tính lại từ 0; ngày cũ hơn thì
+coi như vẫn trong ngày gần nhất, nên vặn lùi đồng hồ không được thêm hạn mức.
+
+**TOPUP kiểm theo thứ tự:** PIN → chữ ký của trường (`9404`) → counter (`9405`) → số dư tối đa (`9402`). Nhờ thứ tự này,
+`9404` nghĩa là lệnh bịa, `9405` nghĩa là lệnh thật nhưng cũ.
+
+**SET_LIMIT có chữ ký** còn đặt số đã chi và ngày gần nhất về 0. Nhờ vậy cứu được thẻ bị một máy sai đồng hồ ghi ngày ở
+tương lai.
 
 **Lần sai cuối cùng** trả `63C0`; từ lần gọi sau trở đi mới trả `6983`. Sai PUK 5 lần thì thẻ vô hiệu, mọi lệnh
 PIN/PUK trả `6985`.
@@ -64,12 +75,12 @@ PIN/PUK trả `6985`.
 
 | Byte | Nội dung | Ví dụ |
 |---|---|---|
-| 0 | phiên bản bảng lệnh | `12` = 1.2 |
+| 0 | phiên bản bảng lệnh | `13` = 1.3 |
 | 1 | trạng thái: `00` trắng, `01` hoạt động, `02` khóa PIN, `03` vô hiệu | `01` |
 | 2 | bước phát hành đã xong: bit 0 = INIT, bit 1 = khóa trường, bit 2 = hồ sơ | `07` |
 | 3 | số lượt PIN còn lại | `03` |
 | 4 | số lượt PUK còn lại | `05` |
-| 5–6 | counter: tăng 1 sau mỗi lần sửa hồ sơ có chữ ký trường, nạp tiền, thanh toán | `00 00` |
+| 5–6 | counter: tăng 1 sau mỗi lần nạp tiền, thanh toán, sửa hồ sơ hoặc đặt hạn mức có chữ ký trường | `00 00` |
 | 7–8 | độ dài ảnh | `00 00` |
 | 9–16 | cardId | `00 00 00 00 00 00 03 E9` |
 
@@ -91,7 +102,7 @@ PIN/PUK trả `6985`.
 | `9401` | số dư không đủ |
 | `9402` | vượt số dư tối đa của ví |
 | `9403` | vượt hạn mức ngày |
-| `9404` | chữ ký của trường không hợp lệ |
+| `9404` | thiếu chữ ký của trường, hoặc chữ ký không hợp lệ |
 | `9405` | counter không khớp (lệnh cũ bị phát lại) |
 
 Năm mã `94xx` là mã riêng của đồ án. ISO 7816-4 dành dải `9xxx` (trừ `9000`) cho ứng dụng tự định nghĩa,
@@ -130,9 +141,15 @@ luôn bộ mã AES-CBC với IV = 0, kết quả y hệt ECB. Đổi PIN hay m�
 
 **Hồ sơ trong EEPROM, 128 byte:** IV 16 · AES-CBC(DEK, hồ sơ 112). Mỗi lần ghi dùng IV mới.
 
-**Khối ví, 16 byte:** số dư 2 · đã chi hôm nay 2 · ngày gần nhất 2 · hạn mức ngày 2 · dự phòng 8.
+**Ví trong EEPROM, 32 byte:** IV 16 · AES-CBC(DEK, khối ví 16). Khối ví: số dư 2 · đã chi hôm nay 2 · hạn mức ngày 2 ·
+ngày gần nhất 2 · `00` × 8. Lúc phát hành: số dư 0, hạn mức 100 (100.000 đ).
 
-**Bản ghi lịch sử, 16 byte:** loại 1 · tiền 2 · số dư 2 · counter 2 · ngày 2 · dự phòng 7.
+**Lịch sử trong EEPROM, 160 byte:** vòng 10 ô, mỗi ô một bản ghi 16 byte mã hóa AES với IV = 0. Bản ghi: loại 1 (`T` nạp,
+`P` trả) · tiền 2 · số dư 2 · counter 2 · ngày 2 · `00` × 7. Counter không bao giờ lặp nên không có hai bản ghi giống
+nhau, dùng IV = 0 vẫn không lộ gì.
+
+Ví, bản ghi lịch sử và counter ghi trong **một giao dịch**: rút thẻ giữa chừng thì hoặc cả ba cùng đổi, hoặc không gì đổi.
+Thẻ ký biên nhận **trước** khi ghi, vì ký là việc lâu nhất.
 
 **Ảnh:** JPEG ≤ 8192 byte, chia khối 240 byte; khối cuối đệm `00` cho chia hết 16. Ghi khối 0 thì ảnh cũ
 mất hiệu lực, ghi xong hết mới gửi P1=`03` để chốt độ dài: đứt giữa chừng không bao giờ hiện ảnh hỏng.
@@ -151,7 +168,11 @@ Không khớp là thẻ giả, phần mềm không gửi thêm lệnh nào.
 
 **Xem hồ sơ:** SELECT → GET_STATUS (biết độ dài ảnh) → VERIFY_PIN → READ_DATA hồ sơ → READ_DATA từng khối ảnh.
 
-**Thanh toán:** SELECT → GET_STATUS → INTERNAL_AUTH → VERIFY_PIN → đọc hồ sơ và ảnh → *thu ngân xác nhận* → PAY.
+**Thanh toán:** SELECT → GET_STATUS → INTERNAL_AUTH → VERIFY_PIN → đối soát → đọc hồ sơ và ảnh → *thu ngân xác nhận* → PAY.
+
+**Nạp tiền:** như trên đến hết đối soát → trường ký lệnh nạp với counter hiện tại → TOPUP.
+
+**Đối soát:** GET_BALANCE → GET_HISTORY → so counter, số dư, từng bản ghi với sổ giao dịch trong CSDL.
 
 ## 8. Khác với bản đặc tả ban đầu
 
@@ -169,6 +190,8 @@ Không khớp là thẻ giả, phần mềm không gửi thêm lệnh nào.
 | READ_RAW không trả salt và khóa đã bọc | có hai thứ đó thì thử hết 1.000.000 PIN trên máy tính chỉ mất vài giây |
 | Ảnh hiện **sau** khi nhập PIN | đọc ảnh cần PIN; đặc tả cũ viết ngược |
 | Khối ví thêm hạn mức ngày | thẻ phải tự chặn vượt hạn mức |
+| Thẻ ký biên nhận trước khi ghi, không phải sau | khoảng "đã trừ tiền mà chưa kịp trả lời" chỉ còn vài mili giây |
+| Đặt hạn mức có chữ ký cũng tăng counter | nếu không, chủ thẻ ghi lại lệnh nâng cũ, hạ xuống rồi gửi lại để nâng lên |
 | Bảng `transactions` cần cột `status`; `card_counter` để NULL cho đến khi CONFIRMED | dòng nạp tiền thất bại không chặn giao dịch kế tiếp |
 
 ## 9. Lịch sử phiên bản
@@ -178,6 +201,7 @@ Không khớp là thẻ giả, phần mềm không gửi thêm lệnh nào.
 | 1.0 (`10`) | phần nền: vòng đời thẻ, phát hành, vô hiệu |
 | 1.1 (`11`) | đợt 1: PIN, PUK, ghi/đọc hồ sơ và ảnh; phát hành bắt buộc có hồ sơ |
 | 1.2 (`12`) | đợt 2: mã hóa AES, INTERNAL_AUTH, sửa hồ sơ có chữ ký trường, SET_PHONE, READ_RAW |
+| 1.3 (`13`) | đợt 3: ví tiền, nạp, thanh toán, lịch sử, hạn mức; READ_RAW thêm P1=`03` |
 
 ## 10. Phần học từ dự án MarketCard
 
@@ -190,6 +214,8 @@ Nhóm đã đọc [MarketCard](https://github.com/tmcoi1604/marketcard) trước
 | Nạp khóa công khai của trường | cùng định dạng: modulus 128 · số mũ 1–4, chỉ nhận khi thẻ còn trắng |
 | LOGOUT, bước chốt độ dài ảnh | cùng ý tưởng |
 | Khóa dữ liệu ngẫu nhiên (DEK) bọc bằng khóa sinh từ PIN | cùng ý tưởng; đặc tả của nhóm có từ trước |
+| Biên nhận do thẻ ký, nhãn `P` và `T`, có counter và nonce | cùng cách ghép dãy byte |
 
 Phần khác: phát hành nhiều bước có cờ, 4 trạng thái thẻ, vô hiệu có chữ ký trường, mở khóa bằng PUK thay vì chữ ký
-quản trị, `OwnerPIN` thay vì tự băm PIN, SHA-256 thay vì SHA-1 khi sinh khóa.
+quản trị, `OwnerPIN` thay vì tự băm PIN, SHA-256 thay vì SHA-1 khi sinh khóa. Ở phần ví: nạp tiền phải có chữ ký của
+trường (MarketCard chỉ cần PIN), số dư được mã hóa, có lịch sử trên thẻ và hạn mức ngày, ký biên nhận trước khi ghi.

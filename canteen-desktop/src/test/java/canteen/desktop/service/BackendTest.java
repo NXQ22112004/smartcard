@@ -23,108 +23,19 @@ import canteen.desktop.data.StudentRepo;
 import canteen.desktop.service.CardDesk.Found;
 import canteen.desktop.service.IssuanceService.IssuedCard;
 import canteen.desktop.service.Verdict.Kind;
-import canteen.host.CardHost;
 import canteen.link.CardIssuer;
 import canteen.link.PinService;
 import canteen.link.SimCardService;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicInteger;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Rule;
 import org.junit.Test;
-import org.junit.rules.TemporaryFolder;
 
-/**
- * CSDL, kho khóa, kiểm thẻ thật giả, sửa hồ sơ: chạy với thẻ ảo thật và CSDL thật, không cần màn hình.
- * Mặc định dùng H2. Muốn thử trên MySQL thì đặt biến môi trường CANTEEN_TEST_DB, ví dụ
- * {@code jdbc:mysql://localhost:3306/thu_%d?createDatabaseIfNotExist=true} và CANTEEN_TEST_USER, CANTEEN_TEST_PASSWORD.
- */
-public class BackendTest {
-
-    private static final ProfileRecord AN = new ProfileRecord("CT070244", "Nguyễn Văn An",
-            LocalDate.of(2004, 11, 22), "CT7B", "CNTT", "0912345678",
-            ProfileRecord.Type.STUDENT, LocalDate.now().plusYears(2));
-    private static final String MYSQL = System.getenv("CANTEEN_TEST_DB");
-    private static final AtomicInteger DATABASES = new AtomicInteger((int) (System.nanoTime() & 0xFFFFFF) * 100);
-
-    @Rule public TemporaryFolder files = new TemporaryFolder();
-    private AppConfig config;
-    private Backend backend;
-    private CardHost host;
-    private SimCardService tray;
-    private CardDesk desk;
-
-    @Before
-    public void open() throws Exception {
-        config = newConfig(folder());
-        backend = Backend.open(config);
-        host = new CardHost(0);
-        for (String name : List.of("A", "B", "C")) {
-            host.create(name);
-        }
-        tray = new SimCardService(host.port());
-        desk = new CardDesk();
-        desk.setGate(backend.auth());
-        desk.use(tray);
-    }
-
-    @After
-    public void close() throws Exception {
-        desk.close();
-        host.close();
-        backend.close();
-    }
-
-    /** Tên có dấu và dấu cách như trên máy thật; hệ thống không hỗ trợ tên có dấu thì dùng tên thường. */
-    private Path folder() {
-        try {
-            return files.getRoot().toPath().resolve("dữ liệu");
-        } catch (InvalidPathException e) {
-            return files.getRoot().toPath().resolve("du lieu");
-        }
-    }
-
-    private static AppConfig newConfig(Path folder) {
-        AppConfig c = AppConfig.load(folder);
-        return MYSQL == null ? c : new AppConfig(folder, String.format(MYSQL, DATABASES.incrementAndGet()),
-                System.getenv("CANTEEN_TEST_USER"), System.getenv("CANTEEN_TEST_PASSWORD"), c.keystorePassword());
-    }
-
-    private Found insert(String card) throws CardOpException {
-        desk.endSession();
-        tray.eject();
-        tray.insert(card);
-        return desk.connect();
-    }
-
-    private IssuedCard issue(String card, ProfileRecord holder) throws CardOpException {
-        assertEquals(Kind.BLANK, insert(card).verdict().kind());
-        return desk.run(s -> backend.issuance().issue(s, holder, new byte[0], "123456".toCharArray()));
-    }
-
-    private CardRow row(IssuedCard card) {
-        return backend.cards().find(Long.parseLong(card.cardId())).orElseThrow();
-    }
-
-    private void enterPin() throws CardOpException {
-        desk.run(s -> {
-            new PinService(s).verify("123456".toCharArray());
-            return null;
-        });
-    }
-
-    private void assertBlocked(Kind why) {
-        CardOpException e = assertThrows(CardOpException.class, this::enterPin);
-        assertEquals(CardOpException.Kind.NOT_TRUSTED, e.kind());
-        assertFalse(why.usable());
-    }
+/** CSDL, kho khóa, kiểm thẻ thật giả, sửa hồ sơ: chạy với thẻ ảo thật và CSDL thật, không cần màn hình. */
+public class BackendTest extends BackendTestBase {
 
     // ---- Cấu hình và kho khóa ----
 
@@ -215,7 +126,7 @@ public class BackendTest {
         assertEquals(LocalDate.now(), row.issuedAt().toLocalDate());
         assertEquals(AN.expiry(), row.expiry());
         assertEquals(card.puk(), new String(backend.readPuk(row.cardId())));
-        assertEquals(List.of(Action.READ_PUK, Action.ISSUE),
+        assertEquals(List.of(Action.READ_PUK, Action.ISSUE, Action.LOGIN),
                 backend.audit().latest(5).stream().map(e -> e.action()).toList());
         assertEquals(List.of(row), backend.cards().search("nguyễn văn"));
         assertEquals(List.of(row), backend.cards().search("ct0702"));
@@ -380,6 +291,7 @@ public class BackendTest {
         assertEquals("AT19A", backend.students().find("CT070244").orElseThrow().className());
         assertEquals(moved.expiry(), row(card).expiry());
         assertEquals(1, row(card).lastCounter());
+        assertTrue("sổ và thẻ khớp nhau", desk.run(s -> backend.money().open(s)).alerts().isEmpty());
 
         assertEquals("0355998877", desk.run(s -> backend.holders().setPhone(s, "0355998877")).phone());
         assertEquals("0355998877", backend.students().find("CT070244").orElseThrow().phone());

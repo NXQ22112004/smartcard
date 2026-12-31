@@ -1,46 +1,53 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<?import canteen.desktop.ui.Bars?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
-<!-- Màn dựng tĩnh cho báo cáo đợt 1: chưa có controller, dữ liệu là mẫu. Chạy thật ở đợt 3. -->
-<VBox xmlns:fx="http://javafx.com/fxml/1" styleClass="screen">
+<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="canteen.desktop.ui.ReportView" styleClass="screen">
     <Label text="Báo cáo" styleClass="title"/>
-    <Label text="Màn dựng tĩnh, dữ liệu mẫu. Số liệu thật lấy từ CSDL ở đợt 3." styleClass="draft-note"/>
+    <HBox spacing="8" alignment="CENTER_LEFT">
+        <Button text="Hôm nay" onAction="#today"/>
+        <Button text="7 ngày" onAction="#week"/>
+        <Button text="30 ngày" onAction="#month"/>
+        <Label text="Từ"/>
+        <DatePicker fx:id="from" prefWidth="130"/>
+        <Label text="đến"/>
+        <DatePicker fx:id="to" prefWidth="130"/>
+        <Button fx:id="loadReport" text="Xem" onAction="#load" styleClass="primary"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Button fx:id="export" text="Xuất Excel…" onAction="#export"/>
+    </HBox>
     <HBox spacing="14">
         <VBox styleClass="tile">
-            <Label text="Doanh thu hôm nay" styleClass="hint"/>
-            <Label text="4.860.000 đ" styleClass="big-number"/>
+            <Label text="Doanh thu" styleClass="hint"/>
+            <Label fx:id="revenue" styleClass="big-number"/>
         </VBox>
         <VBox styleClass="tile">
-            <Label text="Số giao dịch" styleClass="hint"/>
-            <Label text="137" styleClass="big-number"/>
+            <Label text="Số hóa đơn" styleClass="hint"/>
+            <Label fx:id="payments" styleClass="big-number"/>
         </VBox>
         <VBox styleClass="tile">
-            <Label text="Tiền nạp hôm nay" styleClass="hint"/>
-            <Label text="7.500.000 đ" styleClass="big-number"/>
+            <Label text="Tiền nạp mới" styleClass="hint"/>
+            <Label fx:id="topUps" styleClass="big-number"/>
         </VBox>
         <VBox styleClass="tile">
-            <Label text="Thẻ lệch counter" styleClass="hint"/>
-            <Label text="0" styleClass="big-number"/>
+            <Label text="Cảnh báo về thẻ" styleClass="hint"/>
+            <Label fx:id="alerts" styleClass="big-number"/>
         </VBox>
     </HBox>
-    <VBox spacing="10" styleClass="card">
-        <Label text="Doanh thu 5 ngày gần nhất" styleClass="result-name"/>
-        <GridPane styleClass="form">
-            <Label text="29/11" GridPane.rowIndex="1"/>
-            <ProgressBar progress="0.75" prefWidth="420" styleClass="bar" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
-            <Label text="3.920.000 đ" GridPane.columnIndex="2" GridPane.rowIndex="1"/>
-            <Label text="30/11" GridPane.rowIndex="2"/>
-            <ProgressBar progress="0.85" prefWidth="420" styleClass="bar" GridPane.columnIndex="1" GridPane.rowIndex="2"/>
-            <Label text="4.410.000 đ" GridPane.columnIndex="2" GridPane.rowIndex="2"/>
-            <Label text="01/12" GridPane.rowIndex="3"/>
-            <ProgressBar progress="0.82" prefWidth="420" styleClass="bar" GridPane.columnIndex="1" GridPane.rowIndex="3"/>
-            <Label text="4.275.000 đ" GridPane.columnIndex="2" GridPane.rowIndex="3"/>
-            <Label text="02/12" GridPane.rowIndex="4"/>
-            <ProgressBar progress="0.99" prefWidth="420" styleClass="bar" GridPane.columnIndex="1" GridPane.rowIndex="4"/>
-            <Label text="5.130.000 đ" GridPane.columnIndex="2" GridPane.rowIndex="4"/>
-            <Label text="03/12" GridPane.rowIndex="5"/>
-            <ProgressBar progress="0.93" prefWidth="420" styleClass="bar" GridPane.columnIndex="1" GridPane.rowIndex="5"/>
-            <Label text="4.860.000 đ" GridPane.columnIndex="2" GridPane.rowIndex="5"/>
-        </GridPane>
+    <VBox spacing="8" styleClass="card">
+        <Label text="Doanh thu từng ngày, nghìn đồng" styleClass="subtitle"/>
+        <Bars fx:id="days"/>
     </VBox>
+    <HBox spacing="14">
+        <VBox spacing="8">
+            <Label text="Món bán chạy" styleClass="subtitle"/>
+            <TableView fx:id="items" prefHeight="230" prefWidth="380"/>
+        </VBox>
+        <VBox spacing="8" HBox.hgrow="ALWAYS">
+            <Label text="Ca thu ngân" styleClass="subtitle"/>
+            <TableView fx:id="cashiers" prefHeight="230" prefWidth="450"/>
+        </VBox>
+    </HBox>
+    <Label text="Nhật ký hệ thống, dòng đỏ là cần xem lại" styleClass="subtitle"/>
+    <TableView fx:id="log" prefHeight="260"/>
 </VBox>

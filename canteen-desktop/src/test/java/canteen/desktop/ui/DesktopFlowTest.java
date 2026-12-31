@@ -8,6 +8,7 @@ import static org.junit.Assert.assertTrue;
 
 import canteen.api.CardState;
 import canteen.desktop.data.CardRow;
+import canteen.desktop.data.MenuRepo.MenuItem;
 import canteen.desktop.data.Student;
 import canteen.desktop.service.Verdict;
 import canteen.host.CardHost;
@@ -82,6 +83,18 @@ public class DesktopFlowTest {
             return null;
         });
         until("nối được card-host", () -> model.trayProperty().get() != null && !model.busyProperty().get());
+        assertEquals("CSDL mới thì phải tạo quản trị trước", "Tạo tài khoản quản trị đầu tiên", text("title"));
+        type("username", "quantri");
+        type("password", "Mat-khau-1");
+        type("again", "Mat-khau-1");
+        assertTrue(press("enter").startsWith("Xin chào quantri"));
+    }
+
+    private void login(String name) throws Exception {
+        goTo("login");
+        type("username", name);
+        type("password", "Mat-khau-1");
+        assertTrue(press("enter").startsWith("Xin chào " + name));
     }
 
     @After
@@ -201,7 +214,11 @@ public class DesktopFlowTest {
 
     /** Phát hành qua đủ 4 bước, trả về PUK hiện trên màn hình. */
     private String issue(File photo) throws Exception {
-        pick("CT070244");
+        return issue("CT070244", photo);
+    }
+
+    private String issue(String studentId, File photo) throws Exception {
+        pick(studentId);
         press("next");
         if (photo != null) {
             IssueView view = (IssueView) fx(() -> root.lookup("#next").getParent().getParent().getUserData());
@@ -323,7 +340,7 @@ public class DesktopFlowTest {
         goTo("attack");
         press("steal");
         String raw = text("raw");
-        assertTrue(raw, raw.startsWith("IV") && raw.contains("Khối ảnh đầu tiên"));
+        assertTrue(raw, raw.contains("IV của hồ sơ") && raw.contains("Khối ảnh đầu tiên"));
         assertFalse("không lộ mã SV", raw.contains("CT070244") || raw.contains("0912345678"));
         assertTrue("đọc đúng cách thì phải có PIN", press("readNormally").contains("6982"));
         goTo("pin");
@@ -401,6 +418,236 @@ public class DesktopFlowTest {
         assertEquals(Verdict.Kind.GENUINE, verdict());
     }
 
+    // ---- Kịch bản demo đợt 3 ----
+
+    /** Nhập PIN ở ô dùng chung của Bán hàng và Nạp tiền. */
+    private String gate(String pin) throws Exception {
+        type("gatePin", pin);
+        return press("gateConfirm");
+    }
+
+    private void dish(String name) throws Exception {
+        fx(() -> {
+            for (Node n : root.lookupAll(".dish")) {
+                if (((Button) n).getText().startsWith(name)) {
+                    ((Button) n).fire();
+                    return null;
+                }
+            }
+            throw new AssertionError("thực đơn không có " + name);
+        });
+    }
+
+    private boolean shown(String id) throws Exception {
+        Node node = find(id);
+        return fx(() -> {
+            for (Node n = node; n != null; n = n.getParent()) {
+                if (!n.isVisible()) {
+                    return false;
+                }
+            }
+            return true;
+        });
+    }
+
+    private String slip(String id) throws Exception {
+        Parent slip = find(id);
+        return fx(() -> slip.lookupAll(".label").stream().map(n -> ((Label) n).getText())
+                .distinct().collect(java.util.stream.Collectors.joining("|")));
+    }
+
+    @Test
+    public void kichBanDemoDot3() throws Exception {
+        insert("the-A");
+        goTo("topup");
+        assertTrue(gate("123456").contains("chưa phát hành"));
+        goTo("issue");
+        issue(photo());
+        goTo("topup");
+        gate("123456");
+        assertEquals("Số dư hiện tại: 0 đ", text("balance"));
+        type("amount", "20500");
+        assertTrue(press("topUpButton").contains("chẵn nghìn"));
+        pressText("200.000");
+        assertTrue(press("topUpButton").startsWith("Đã cộng 200.000 đ"));
+        assertTrue(slip("receipt"), slip("receipt").contains("Số dư mới|") || slip("receipt").contains("200.000 đ"));
+        assertTrue("nạp xong thì thẻ đóng phiên PIN, phải nhập lại", shown("gate"));
+        assertFalse(fx(() -> model.pinOpenProperty().get()));
+
+        // Thêm thu ngân rồi đổi người
+        goTo("staff");
+        type("username", "lan");
+        type("password", "Mat-khau-1");
+        assertEquals("Đã thêm tài khoản lan", press("addStaff"));
+        press("logoutButton");
+        login("lan");
+        assertFalse("thu ngân không thấy nhóm quản trị", shown("adminNav"));
+
+        // Bán hàng
+        dish("Cơm gà");
+        dish("Trà đá");
+        dish("Trà đá");
+        assertEquals("Tổng: 40.000 đ", text("total"));
+        press("checkout");
+        assertTrue(gate("000000").contains("còn 2 lần"));
+        gate("123456");
+        assertTrue(shown("confirmPane"));
+        assertEquals("Nguyễn Văn An", text("owner"));
+        assertNotNull(fx(() -> ((ImageView) root.lookup("#photo")).getImage()));
+        assertTrue(press("pay").startsWith("Đã thu 40.000 đ"));
+        assertTrue(shown("donePane"));
+        String invoice = slip("invoice");
+        assertTrue(invoice, invoice.contains("Trà đá × 2") && invoice.contains("160.000 đ") && invoice.contains("lan"));
+        press("nextCustomer");
+        assertEquals("Tổng: 0 đ", text("total"));
+
+        // Vượt hạn mức: thẻ từ chối, tiền còn nguyên
+        dish("Cơm sườn");
+        dish("Cơm sườn");
+        press("checkout");
+        gate("123456");
+        assertTrue(text("warning").contains("Vượt hạn mức"));
+        assertTrue(press("pay"), press("pay").contains("9403"));
+        press("ejectButton");
+        assertTrue("rút thẻ thì phải nhập PIN lại", shown("pinPane"));
+
+        // Chủ thẻ tự xem ví và hạ hạn mức
+        press("logoutButton");
+        insert("the-A");
+        goTo("kiosk");
+        assertTrue(shown("ask"));
+        goTo("pin");
+        enterPin("123456");
+        goTo("kiosk");
+        assertEquals("160.000 đ", text("balance"));
+        assertEquals("40.000 đ", text("spent"));
+        assertEquals(2, (int) fx(() -> ((TableView<?>) root.lookup("#history")).getItems().size()));
+        fx(() -> {
+            ((javafx.scene.control.RadioButton) root.lookup("#fromBook")).fire();
+            return null;
+        });
+        assertEquals(2, (int) fx(() -> ((TableView<?>) root.lookup("#history")).getItems().size()));
+        type("newLimit", "500.000");
+        assertTrue("tự nâng thì thẻ từ chối", press("lower").contains("9404"));
+        type("newLimit", "50.000");
+        press("lower");
+        assertEquals("50.000 đ", text("limit"));
+
+        // Gian lận
+        goTo("attack");
+        press("forgeTopUp");
+        assertTrue(text("moneyResult"), text("moneyResult").contains("9404"));
+        press("replay");
+        assertTrue(text("moneyResult"), text("moneyResult").contains("9405"));
+        press("steal");
+        assertTrue(text("raw").startsWith("Ví tiền"));
+
+        // Báo cáo
+        login("quantri");
+        goTo("report");
+        assertEquals("40.000 đ", text("revenue"));
+        assertEquals("200.000 đ", text("topUps"));
+        assertEquals("0", text("alerts"));
+        ReportView report = (ReportView) fx(() -> root.lookup("#revenue").getParent().getParent().getParent().getUserData());
+        File excel = new File(files.getRoot(), "bao cao.xlsx");
+        fx(() -> {
+            report.exportTo(excel);
+            return null;
+        });
+        assertTrue(settle().startsWith("Đã xuất báo cáo"));
+        assertTrue(excel.length() > 2000);
+    }
+
+    /** Thẻ bị giật ra đúng lúc trừ tiền: không thu hai lần, không mất hóa đơn. */
+    @Test
+    public void rutTheDungLucTruTien() throws Exception {
+        insert("the-B");
+        issue("CT070118", null);
+        goTo("cards");   // rời màn phát hành để nó trở về bước đầu
+        goTo("issue");
+        insert("the-A");
+        issue(null);
+        goTo("topup");
+        gate("123456");
+        pressText("200.000");
+        press("topUpButton");
+        goTo("pos");
+        dish("Cơm gà");
+        press("checkout");
+        gate("123456");
+        fx(() -> {
+            model.trayProperty().get().pullCardAfter(0x42);
+            return null;
+        });
+        assertTrue(press("pay").contains("ĐỪNG thu lại"));
+        assertTrue(shown("pinPane"));
+
+        insert("the-B");
+        assertTrue("người khác không trả thay đơn đang dở", gate("123456").contains("không phải thẻ của Nguyễn Văn An"));
+        assertTrue(shown("pinPane"));
+        insert("the-A");
+        assertTrue(gate("123456").contains("ĐÃ trừ 30.000 đ"));
+        assertTrue(shown("donePane"));
+        assertTrue(slip("invoice").contains("Cơm gà × 1") && slip("invoice").contains("170.000 đ"));
+    }
+
+    @Test
+    public void capLaiTheVaVoHieu() throws Exception {
+        insert("the-A");
+        issue(null);
+        goTo("topup");
+        gate("123456");
+        pressText("100.000");
+        press("topUpButton");
+        goTo("cards");
+        press("terminate");
+        assertEquals("một lần bấm chưa làm gì", CardState.ACTIVE, state());
+        assertEquals("Thẻ đã bị vô hiệu vĩnh viễn", press("terminate"));
+        assertEquals(CardState.TERMINATED, state());
+
+        insert("the-B");
+        goTo("issue");
+        issue(null);
+        assertEquals("Đã chuyển 100.000 đ từ thẻ cũ sang.", text("resultMoney"));
+        goTo("topup");
+        gate("123456");
+        assertEquals("Số dư hiện tại: 100.000 đ", text("balance"));
+        type("limit", "300.000");
+        assertTrue(press("limitButton").startsWith("Hạn mức mới: 300.000 đ"));
+        assertTrue("đổi hạn mức xong vẫn ở lại màn này", shown("form"));
+    }
+
+    @Test
+    public void suaThucDonThiManBanHangDoiTheo() throws Exception {
+        goTo("menu");
+        TableView<MenuItem> table = find("table");
+        fx(() -> {
+            table.getSelectionModel().select(table.getItems().stream().filter(m -> m.name().equals("Phở bò"))
+                    .findFirst().orElseThrow());
+            return null;
+        });
+        type("price", "45000");
+        assertTrue(press("saveDish").startsWith("Đã lưu Phở bò"));
+        type("name", "Xôi gấc");
+        type("price", "15000");
+        assertTrue("thiếu nhóm món", press("saveDish").contains("đủ tên, nhóm"));
+        goTo("pos");
+        dish("Phở bò");
+        assertEquals("Tổng: 45.000 đ", text("total"));
+        assertEquals(8, (int) fx(() -> root.lookupAll(".dish").size()));
+    }
+
+    @Test
+    public void dangNhapSai() throws Exception {
+        press("logoutButton");
+        assertEquals("Nhân viên đăng nhập", text("title"));
+        type("username", "quantri");
+        type("password", "sai-mat-khau");
+        assertTrue(press("enter").startsWith("Sai tên đăng nhập"));
+        assertFalse(shown("adminNav"));
+        assertEquals("ô mật khẩu được xóa", "", text("password"));
+    }
+
     @Test
     public void csdlLoiThiBaoRoVaChanThaoTac() throws Exception {
         java.nio.file.Path folder = files.getRoot().toPath().resolve("hong");
@@ -417,6 +664,9 @@ public class DesktopFlowTest {
         String notice = settle();
         assertTrue(notice, notice.contains("Lỗi CSDL"));
         assertEquals("CSDL: LỖI", text("database"));
+        type("username", "quantri");
+        type("password", "Mat-khau-1");
+        assertTrue("đăng nhập lúc này phải nói đúng nguyên nhân", press("enter").contains("Lỗi CSDL"));
         insert("the-A");
         assertEquals(Verdict.Kind.UNCHECKED, verdict());
     }
@@ -491,8 +741,8 @@ public class DesktopFlowTest {
 
     @Test
     public void moiManHinhDeuMoDuoc() throws Exception {
-        for (String screen : new String[] {"issue", "edit", "unblock", "cards", "topup", "report", "pos", "pin", "profile",
-                "change-pin", "kiosk", "attack"}) {
+        for (String screen : new String[] {"issue", "topup", "edit", "unblock", "cards", "menu", "report", "staff", "pos",
+                "pin", "kiosk", "profile", "change-pin", "attack", "login"}) {
             goTo(screen);
             assertNotNull(find("content"));
         }

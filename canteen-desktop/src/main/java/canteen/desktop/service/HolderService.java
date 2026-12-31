@@ -7,6 +7,7 @@ import canteen.desktop.data.AuditRepo;
 import canteen.desktop.data.CardRepo;
 import canteen.desktop.data.Database;
 import canteen.desktop.data.SchoolKeys;
+import canteen.desktop.data.StaffRepo.Role;
 import canteen.desktop.data.Student;
 import canteen.desktop.data.StudentRepo;
 import canteen.link.CardSession;
@@ -24,12 +25,16 @@ public final class HolderService {
     private final CardRepo cards;
     private final AuditRepo audit;
     private final SchoolKeys keys;
+    private final Access access;
+    private final Ledger ledger;
 
-    HolderService(Database db, StudentRepo students, CardRepo cards, AuditRepo audit, SchoolKeys keys) {
+    HolderService(Database db, Access access, StudentRepo students, CardRepo cards, Ledger ledger, SchoolKeys keys) {
         this.db = db;
         this.students = students;
         this.cards = cards;
-        this.audit = audit;
+        this.access = access;
+        this.ledger = ledger;
+        audit = access.audit();
         this.keys = keys;
     }
 
@@ -49,8 +54,11 @@ public final class HolderService {
 
     /** Phòng quản lý sửa hồ sơ: thẻ đòi cả PIN của chủ thẻ lẫn chữ ký của trường. */
     public ProfileRecord update(CardSession session, ProfileRecord profile) throws CardOpException {
+        access.require(Role.ADMIN);
+        ledger.reconcile(session);   // lệnh này làm counter tăng, phải khớp sổ trước đã
         ProfileService card = new ProfileService(session);
         card.update(profile, keys.signer());
+        cards.saveCounter(id(session.lastStatus()), session.lastStatus().counter() + 1);
         return saved(session, card, AuditRepo.Action.UPDATE_PROFILE, "Lớp " + profile.className() + ", khoa "
                 + profile.faculty() + ", hạn " + profile.expiry().format(ProfileForm.DATE));
     }
@@ -68,7 +76,7 @@ public final class HolderService {
     private void saveToDatabase(CardStatus status, ProfileRecord profile) {
         db.transaction(() -> {
             students.save(Student.of(profile));
-            cards.saveSigned(id(status), profile.expiry(), status.counter());
+            cards.saveExpiry(id(status), profile.expiry());
         });
     }
 

@@ -9,6 +9,11 @@
         <Region HBox.hgrow="ALWAYS"/>
         <Button fx:id="lost" text="Báo mất" onAction="#toggleLost" minWidth="110"/>
     </HBox>
-    <TableView fx:id="table" prefHeight="250"/>
-    <Label text="Nạp tiền, cấp lại thẻ và hoàn số dư làm ở đợt 3." styleClass="hint"/>
+    <TableView fx:id="table" prefHeight="205"/>
+    <HBox spacing="14" alignment="CENTER_LEFT" styleClass="card, compact">
+        <Button fx:id="terminate" onAction="#terminate" minWidth="190"/>
+        <Label fx:id="terminateHint" wrapText="true" styleClass="hint"/>
+    </HBox>
+    <Label text="Cấp lại thẻ: báo mất hoặc vô hiệu thẻ cũ, rồi phát hành thẻ mới cho đúng người đó. Tiền tự chuyển sang."
+           wrapText="true" styleClass="hint"/>
 </VBox>

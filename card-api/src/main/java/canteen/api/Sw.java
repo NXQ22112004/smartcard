@@ -49,7 +49,7 @@ public final class Sw {
             case INSUFFICIENT_FUNDS -> "Số dư không đủ";
             case WALLET_FULL -> "Vượt số dư tối đa của ví";
             case DAILY_LIMIT -> "Vượt hạn mức chi tiêu hôm nay";
-            case BAD_SCHOOL_SIGNATURE -> "Chữ ký của trường không hợp lệ";
+            case BAD_SCHOOL_SIGNATURE -> "Thiếu chữ ký của trường, hoặc chữ ký không hợp lệ";
             case WRONG_COUNTER -> "Lệnh cũ hoặc sai thứ tự (counter không khớp)";
             default -> String.format("Lỗi không xác định từ thẻ (%04X)", sw);
         };

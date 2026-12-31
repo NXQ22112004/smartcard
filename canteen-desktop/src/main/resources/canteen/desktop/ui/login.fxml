@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="canteen.desktop.ui.LoginView" styleClass="screen">
+    <Label fx:id="title" styleClass="title"/>
+    <VBox spacing="8" maxWidth="420" styleClass="card">
+        <Label text="Tên đăng nhập"/>
+        <TextField fx:id="username"/>
+        <Label text="Mật khẩu"/>
+        <PasswordField fx:id="password" onAction="#enter"/>
+        <Label fx:id="againLabel" text="Nhập lại mật khẩu"/>
+        <PasswordField fx:id="again" onAction="#enter"/>
+        <Button fx:id="enter" onAction="#enter" styleClass="primary"/>
+    </VBox>
+    <Label fx:id="hint" wrapText="true" maxWidth="520" styleClass="hint"/>
+</VBox>

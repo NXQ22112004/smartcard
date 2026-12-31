@@ -5,8 +5,10 @@ import canteen.api.CardOpException.Kind;
 import canteen.api.CardState;
 import canteen.api.CardStatus;
 import canteen.link.ApduLog;
+import canteen.link.CardIssuer;
 import canteen.link.CardService;
 import canteen.link.CardSession;
+import canteen.link.SchoolSigner;
 
 /**
  * Quầy thẻ: giữ đầu đọc đang dùng và phiên làm việc với thẻ nằm trong đó.
@@ -63,6 +65,23 @@ public final class CardDesk implements AutoCloseable {
             throw new CardOpException(Kind.NOT_TRUSTED, verdict.message());
         }
         return guarded(() -> step.run(session));
+    }
+
+    /**
+     * Vô hiệu vĩnh viễn thẻ đang cắm. Làm được cả với thẻ báo mất, đã thay: đây chính là lúc thu hồi chúng.
+     *
+     * @return mã thẻ
+     */
+    synchronized long terminate(SchoolSigner school) throws CardOpException {
+        openSession();
+        verdict = guarded(() -> gate.check(session));   // việc không làm lại được, kiểm thẻ lần nữa cho chắc
+        if (!verdict.kind().provenGenuine()) {
+            throw new CardOpException(Kind.NOT_TRUSTED, "Chỉ vô hiệu được thẻ thật do trường cấp. " + verdict.message());
+        }
+        return guarded(() -> {
+            new CardIssuer(session).terminate(school);
+            return Long.parseUnsignedLong(session.lastStatus().cardId(), 16);
+        });
     }
 
     /** Đọc lại trạng thái thẻ đang cắm; null nếu không còn phiên nào. Thẻ vừa phát hành hoặc vừa gia hạn thì kiểm lại. */

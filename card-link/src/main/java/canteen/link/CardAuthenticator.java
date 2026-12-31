@@ -28,11 +28,16 @@ public final class CardAuthenticator {
         byte[] challenge = new byte[16];
         RANDOM.nextBytes(challenge);   // mỗi lần một số mới: ghi lại câu trả lời cũ cũng vô ích
         byte[] answer = session.send(Commands.internalAuth(challenge));
+        return signed(registered, SignedMessages.cardAuth(cardId, challenge), answer);
+    }
+
+    /** Chữ ký này có phải của thẻ giữ khóa riêng tương ứng không. */
+    public static boolean signed(PublicKey key, byte[] message, byte[] signature) {
         try {
             Signature check = Signature.getInstance("SHA1withRSA");
-            check.initVerify(registered);
-            check.update(SignedMessages.cardAuth(cardId, challenge));
-            return check.verify(answer);
+            check.initVerify(key);
+            check.update(message);
+            return check.verify(signature);
         } catch (SignatureException | InvalidKeyException e) {
             return false;   // chữ ký sai độ dài, sai định dạng
         } catch (NoSuchAlgorithmException e) {

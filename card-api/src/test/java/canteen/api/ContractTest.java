@@ -65,6 +65,7 @@ public class ContractTest {
         assertBytes("80 31 02 1E 00", Commands.readPhotoBlock(30));
         assertBytes("80 F1 01 00 00", Commands.readRawProfile());
         assertBytes("80 F1 02 1E 00", Commands.readRawPhotoBlock(30));
+        assertBytes("80 F1 03 00 00", Commands.readRawWallet());
         assertBytes("80 32 00 00 0A 30 39 31 32 33 34 35 36 37 38", Commands.setPhone("0912345678"));
         assertBytes("80 50 00 00 10" + " 07".repeat(16) + " 00", Commands.internalAuth(Codec.unhex("07".repeat(16))));
         assertThrows(IllegalArgumentException.class, () -> Commands.writePhotoBlock(35, new byte[16]));
