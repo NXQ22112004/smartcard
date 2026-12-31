@@ -1,32 +1,40 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<?import canteen.desktop.ui.PinGate?>
+<?import canteen.desktop.ui.Slip?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
-<!-- Màn dựng tĩnh cho báo cáo đợt 1: chưa có controller, dữ liệu là mẫu. Chạy thật ở đợt 3. -->
-<VBox xmlns:fx="http://javafx.com/fxml/1" styleClass="screen">
-    <Label text="Nạp tiền" styleClass="title"/>
-    <Label text="Màn dựng tĩnh, dữ liệu mẫu. Lệnh thật sẽ dùng: VERIFY_PIN, TOPUP có chữ ký của trường." styleClass="draft-note"/>
+<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="canteen.desktop.ui.TopUpView" styleClass="screen">
+    <Label text="Nạp tiền và hạn mức" styleClass="title"/>
     <HBox spacing="18">
-        <VBox spacing="10" minWidth="340" styleClass="card">
-            <Label text="Nguyễn Văn An" styleClass="result-name"/>
-            <Label text="CT070244 · CT7B" styleClass="hint"/>
-            <Label text="Số dư hiện tại: 175.000 đ" styleClass="row-total"/>
-            <Label text="Số tiền nạp"/>
-            <TextField text="200.000"/>
-            <HBox spacing="8">
-                <Button text="50.000"/>
-                <Button text="100.000"/>
-                <Button text="200.000"/>
-                <Button text="500.000"/>
-            </HBox>
-            <Button text="Nạp tiền" styleClass="primary"/>
+        <VBox spacing="10" minWidth="420" styleClass="card">
+            <PinGate fx:id="gate"/>
+            <VBox fx:id="form" spacing="10">
+                <Label fx:id="owner" styleClass="result-name"/>
+                <Label fx:id="balance" styleClass="row-total"/>
+                <HBox fx:id="oldBox" spacing="10" alignment="CENTER_LEFT">
+                    <Label fx:id="oldBalance" wrapText="true" styleClass="tries" HBox.hgrow="ALWAYS"/>
+                    <Button fx:id="transferButton" text="Chuyển sang thẻ này" onAction="#transfer" minWidth="160"/>
+                </HBox>
+                <Label text="Số tiền nạp (đồng)"/>
+                <TextField fx:id="amount" onAction="#topUp"/>
+                <HBox spacing="8">
+                    <Button text="50.000" onAction="#quick"/>
+                    <Button text="100.000" onAction="#quick"/>
+                    <Button text="200.000" onAction="#quick"/>
+                    <Button text="500.000" onAction="#quick"/>
+                </HBox>
+                <Button fx:id="topUpButton" text="Ký và nạp tiền" onAction="#topUp" styleClass="primary"/>
+                <Separator/>
+                <Label text="Hạn mức chi mỗi ngày (đồng)"/>
+                <HBox spacing="8">
+                    <TextField fx:id="limit" HBox.hgrow="ALWAYS" onAction="#saveLimit"/>
+                    <Button fx:id="limitButton" text="Ký và đổi hạn mức" onAction="#saveLimit"/>
+                </HBox>
+            </VBox>
         </VBox>
-        <VBox spacing="8" styleClass="card">
-            <Label text="Biên nhận" styleClass="result-name"/>
-            <Label text="Nạp: 200.000 đ"/>
-            <Label text="Số dư mới: 375.000 đ"/>
-            <Label text="Giao dịch số: 12"/>
-            <Label text="Chữ ký của thẻ: hợp lệ"/>
-            <Button text="In biên nhận"/>
+        <VBox fx:id="receiptBox" spacing="10" prefWidth="380" styleClass="card">
+            <Slip fx:id="receipt"/>
+            <Button text="In biên nhận" onAction="#printReceipt"/>
         </VBox>
     </HBox>
 </VBox>

@@ -28,6 +28,7 @@ public final class SimCardService implements CardService {
     private final Socket socket;
     private final DataInputStream in;
     private final DataOutputStream out;
+    private volatile int pullAfter = -1;
 
     public SimCardService(int port) throws CardOpException {
         try {
@@ -79,7 +80,21 @@ public final class SimCardService implements CardService {
 
     @Override
     public byte[] transmit(byte[] apdu) throws CardOpException {
-        return call(new HostFrame(HostFrame.OP_APDU, apdu), Kind.DISCONNECTED).body();
+        byte[] reply = call(new HostFrame(HostFrame.OP_APDU, apdu), Kind.DISCONNECTED).body();
+        if ((apdu[1] & 0xFF) == pullAfter) {
+            pullAfter = -1;
+            eject();
+            throw new CardOpException(Kind.DISCONNECTED, "Thẻ bị rút ra trước khi kịp trả lời");
+        }
+        return reply;
+    }
+
+    /**
+     * Chỉ để demo và kiểm thử lúc xui nhất: lệnh kế tiếp có mã {@code ins} chạy xong trên thẻ,
+     * nhưng thẻ bị giật ra trước khi phần mềm nhận được câu trả lời.
+     */
+    public void pullCardAfter(int ins) {
+        pullAfter = ins;
     }
 
     @Override

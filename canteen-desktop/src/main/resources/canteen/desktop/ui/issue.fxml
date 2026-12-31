@@ -78,6 +78,7 @@
             <Label fx:id="resultId" styleClass="mono"/>
             <Label text="PUK, dùng khi thẻ bị khóa PIN"/>
             <Label fx:id="resultPuk" styleClass="puk"/>
+            <Label fx:id="resultMoney" styleClass="row-total"/>
             <Label text="PUK chỉ hiện một lần. CSDL giữ một bản đã mã hóa để phòng quản lý mở khóa thẻ khi cần." styleClass="hint"/>
         </VBox>
     </StackPane>

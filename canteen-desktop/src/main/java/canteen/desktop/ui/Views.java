@@ -20,7 +20,7 @@ public final class Views {
 
     private Views() { }
 
-    /** Controller tìm được qua {@link Node#getUserData()} của nút gốc; màn dựng tĩnh thì không có. */
+    /** Controller tìm được qua {@link Node#getUserData()} của nút gốc. */
     public static <T extends Node> T load(String name, AppModel model) {
         URL url = Views.class.getResource(name + ".fxml");
         if (url == null) {

@@ -6,14 +6,14 @@
 |---|---|---|
 | Nền | bảng APDU, vòng đời thẻ, tầng giao tiếp với thẻ | xong |
 | 1 | PIN, PUK, lưu hồ sơ và ảnh lên thẻ, giao diện JavaFX | xong, xem [docs/DOT-1.md](docs/DOT-1.md) |
-| **2** | **mã hóa AES, nhận ra thẻ giả bằng RSA, CSDL, sửa hồ sơ** | **xong**, xem [docs/DOT-2.md](docs/DOT-2.md) |
-| 3 | ví tiền, bán hàng, báo cáo | mới có màn dựng tĩnh |
+| 2 | mã hóa AES, nhận ra thẻ giả bằng RSA, CSDL, sửa hồ sơ | xong, xem [docs/DOT-2.md](docs/DOT-2.md) |
+| **3** | **ví tiền, bán hàng, đối soát, cấp lại thẻ, đăng nhập, báo cáo** | **xong**, xem [docs/DOT-3.md](docs/DOT-3.md) |
 
 | Thư mục | Nội dung | Chạy ở đâu |
 |---|---|---|
 | `card-applet/` | `CanteenApplet.java`, applet Java Card 2.2.2 | trong chip thẻ |
 | `card-api/` | bảng APDU viết bằng code, mã lỗi, đổi dữ liệu sang byte | máy tính |
-| `card-link/` | kết nối thẻ, nhật ký APDU, phát hành, PIN, hồ sơ, kiểm thẻ thật giả; bảng điều khiển dòng lệnh | máy tính |
+| `card-link/` | kết nối thẻ, nhật ký APDU, phát hành, PIN, hồ sơ, ví, kiểm thẻ thật giả; bảng điều khiển dòng lệnh | máy tính |
 | `card-host/` | tiến trình giữ nhiều thẻ ảo (jCardSim) | máy tính |
 | `canteen-desktop/` | phần mềm JavaFX: `data/` là CSDL và kho khóa, `service/` là nghiệp vụ, `ui/` là màn hình, file `.fxml` mở được bằng Scene Builder | máy tính |
 | `docs/APDU.md` | **hợp đồng** giữa applet và phần mềm, đọc trước khi viết code | |
@@ -29,14 +29,16 @@ Lần đầu cần mạng để tải Gradle và JavaFX. Đặt dự án ở đ�
 **Từng bước** trong PowerShell:
 
 ```powershell
-.\gradlew.bat test                 # 127 bài kiểm thử
+.\gradlew.bat test                 # 182 bài kiểm thử
 .\gradlew.bat installDist          # đóng gói, làm lại mỗi khi sửa code
 
 .\card-host\build\install\card-host\bin\card-host.bat                       # cửa sổ 1, để nguyên
 .\canteen-desktop\build\install\canteen-desktop\bin\canteen-desktop.bat     # cửa sổ 2
 ```
 
-Trên phần mềm: chọn `the-A` → **Cắm thẻ** → chọn một người ở ô **Có trong CSDL** → đi hết 4 bước phát hành.
+Lần đầu mở, phần mềm bắt tạo tài khoản quản trị (mật khẩu ít nhất 8 ký tự). Sau đó: chọn `the-A` → **Cắm thẻ** →
+**Phát hành thẻ**, chọn một người ở ô **Có trong CSDL**, đi hết 4 bước → **Nạp tiền** → **Bán hàng**.
+Kịch bản demo đầy đủ ở [docs/DOT-3.md](docs/DOT-3.md#kịch-bản-demo).
 
 **CSDL:** không phải cài gì. Lần đầu chạy, phần mềm tạo thư mục `the-can-tin` trong thư mục người dùng, gồm CSDL H2, khóa
 của trường và file cấu hình. Muốn dùng MySQL 8 thì sửa `can-tin.properties` trong đó, xem [docs/DOT-2.md](docs/DOT-2.md).
@@ -53,6 +55,11 @@ phathanh 1001 123456
 hoso                      (thẻ từ chối: chưa nhập PIN)
 pin 123456
 hoso
+nap 200                   (200.000 đ, lệnh có chữ ký của trường)
+pin 123456                (giao dịch xong là thẻ đóng phiên PIN)
+tra 40
+pin 123456
+lichsu
 tho                       (đọc thô EEPROM: chỉ thấy bản mã)
 thatgia                   (hỏi - đáp RSA)
 gui 80 10 00 00 00
@@ -74,21 +81,23 @@ Mỗi lần bấm **Run** là một thẻ trắng mới. Tắt pyApduTool trư�
 
 ## Đã kiểm chứng
 
-- 127 bài kiểm thử, có bài bấm nút trên giao diện thật đi trọn kịch bản demo đợt 1 và đợt 2.
-- Bộ chuyển đổi và kiểm tra CAP của Java Card Kit 2.2.2: 0 lỗi, 0 cảnh báo, applet khoảng 7 KB.
-- Thẻ tham chiếu `cref` 2.2.2 của Oracle: 141 bước, 6 lần tắt nguồn giữa chừng. `cref` không có RSA-1024 và không tạo được
+- 182 bài kiểm thử, có bài bấm nút trên giao diện thật đi trọn kịch bản demo của cả ba đợt.
+- Bộ chuyển đổi và kiểm tra CAP của Java Card Kit 2.2.2: 0 lỗi, 0 cảnh báo, applet khoảng 8,6 KB.
+- Thẻ tham chiếu `cref` 2.2.2 của Oracle: 331 bước, 9 lần tắt nguồn giữa chừng. `cref` không có RSA-1024 và không tạo được
   RSA, AES, SHA cùng lúc, nên chạy hai bản: một bản RSA-512 + AES, một bản SHA-256 + AES.
 - CSDL: chạy cùng bộ bài kiểm thử trên H2 và trên MySQL 8.0; MySQL ngắt kết nối giữa chừng thì tự nối lại.
-- Đầu đọc PC/SC ảo của hệ điều hành (Linux, vpcd): phát hành, PIN, hồ sơ, hỏi - đáp RSA, vô hiệu.
+- Đầu đọc PC/SC ảo của hệ điều hành (Linux, vpcd): phát hành, PIN, hồ sơ, nạp, trả, hỏi - đáp RSA, vô hiệu.
 - **Chưa thử** trên Windows, JCIDE và thẻ JCOP thật.
 
 ## Điều cần biết khi viết tiếp
 
-- **Thêm lệnh:** thêm `case` trong `process()`; lệnh phía máy tính đã có sẵn trong `Commands.java`.
+- **Đổi applet là phải phát hành lại thẻ**: thẻ chạy applet 1.2 của đợt 2 không có ví.
+- **Tiền luôn tính bằng nghìn đồng** trong code, CSDL và trên thẻ; chỉ `Money` đổi sang chữ. Giao dịch mới phải đi qua
+  `MoneyService` để được đối soát và ghi PENDING trước.
 - **Thêm màn hình:** một file `.fxml` và một controller nhận `AppModel`. Mọi việc chạm tới thẻ đi qua
   `model.onCard(...)`: chạy trên luồng nền và chỉ chạy khi thẻ đã được kiểm là thẻ thật.
 - **CSDL:** mọi câu SQL nằm trong `data/`, dùng tham số `?`. Thêm bảng thì thêm vào `schema.sql`; sửa bảng đã có thì phải
-  viết lệnh `ALTER TABLE`, vì máy đã chạy bản cũ sẽ không tạo lại bảng.
+  thêm lệnh `ALTER TABLE` trong `Database`, vì máy đã chạy bản cũ sẽ không tạo lại bảng.
 - **Không đưa thư mục `the-can-tin` lên GitHub**: trong đó có khóa của trường.
 - **jCardSim không hoàn tác giao dịch** (`abortTransaction` không trả dữ liệu cũ). Kịch bản "rút thẻ lúc đang trừ tiền"
   phải thử trên JCIDE.

@@ -41,10 +41,10 @@ public final class PinView implements Views.Screen {
         pad.reset();
         model.onCard(session -> {
             new PinService(session).verify(typed);
-            return null;
-        }, done -> {
+            return model.backend().money().open(session);
+        }, ledger -> {
             model.setPinOpen(true);
-            model.say("PIN đúng. Phiên PIN mở cho đến khi rút thẻ hoặc đăng xuất.");
+            PinGate.tell(model, ledger, "PIN đúng. Phiên PIN mở cho đến khi rút thẻ, đăng xuất hoặc trả tiền xong.");
         }, error -> pin.requestFocus());
     }
 

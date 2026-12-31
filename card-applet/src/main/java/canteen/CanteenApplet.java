@@ -21,8 +21,7 @@ import javacardx.crypto.Cipher;
  * THE CAN TIN TRUONG - applet duy nhat tren the.
  *
  * Da co: vong doi the (mang 1), PIN va PUK (mang 2), ho so va anh ma hoa AES (mang 3),
- * xac thuc the bang RSA (mang 4). Vi tien (mang 5) la viec cua dot 3, hien tra ve 6D00.
- * Bang lenh day du: docs/APDU.md.
+ * xac thuc the bang RSA (mang 4), vi tien (mang 5). Bang lenh day du: docs/APDU.md.
  *
  * Khoa ma hoa: du lieu ma hoa bang DEK (AES-128 ngau nhien). EEPROM chi giu DEK da "boc"
  * bang khoa sinh tu PIN va bang khoa sinh tu PUK. DEK ban ro chi o trong RAM.
@@ -35,8 +34,8 @@ import javacardx.crypto.Cipher;
  */
 public class CanteenApplet extends Applet {
 
-    /** Phien ban bang APDU: 1.2. Doi bang lenh thi phai tang so nay. */
-    static final byte PROTOCOL_VERSION = (byte) 0x12;
+    /** Phien ban bang APDU: 1.3. Doi bang lenh thi phai tang so nay. */
+    static final byte PROTOCOL_VERSION = (byte) 0x13;
 
     /**
      * Mo lenh F1 READ_RAW de chieu "doc trom EEPROM chi thay du lieu da ma hoa".
@@ -69,9 +68,18 @@ public class CanteenApplet extends Applet {
     static final byte P1_PROFILE      = (byte) 0x01;
     static final byte P1_PHOTO        = (byte) 0x02;
     static final byte P1_PHOTO_COMMIT = (byte) 0x03;
+    /** Chi READ_RAW: vi tien va lich su. */
+    static final byte P1_WALLET       = (byte) 0x03;
 
     // ---- Mang 4: xac thuc the ----
     static final byte INS_INTERNAL_AUTH = (byte) 0x50;
+
+    // ---- Mang 5: vi tien ----
+    static final byte INS_GET_BALANCE = (byte) 0x40;
+    static final byte INS_TOPUP       = (byte) 0x41;
+    static final byte INS_PAY         = (byte) 0x42;
+    static final byte INS_GET_HISTORY = (byte) 0x43;
+    static final byte INS_SET_LIMIT   = (byte) 0x44;
 
     // ---- Trang thai the (byte 1 cua GET_STATUS) ----
     static final byte STATE_BLANK       = (byte) 0x00;
@@ -92,12 +100,20 @@ public class CanteenApplet extends Applet {
     static final short SW_BLOCKED   = ISO7816.SW_FILE_INVALID;
 
     // ---- Ma loi rieng: ISO 7816-4 danh dai 9XXX (tru 9000) cho ung dung ----
+    static final short SW_INSUFFICIENT_FUNDS   = (short) 0x9401;
+    static final short SW_WALLET_FULL          = (short) 0x9402;
+    static final short SW_DAILY_LIMIT          = (short) 0x9403;
     static final short SW_BAD_SCHOOL_SIGNATURE = (short) 0x9404;
+    static final short SW_WRONG_COUNTER        = (short) 0x9405;
 
-    /** Nhan dau thong diep truong ky cho lenh TERMINATE. */
-    static final byte TAG_TERMINATE = (byte) 'X';
-    static final byte TAG_PROFILE   = (byte) 'H';
-    static final byte TAG_CARD_AUTH = (byte) 'A';
+    // ---- Nhan 1 byte dau moi ban tin dem ky ----
+    static final byte TAG_TERMINATE   = (byte) 'X';
+    static final byte TAG_PROFILE     = (byte) 'H';
+    static final byte TAG_TOPUP_ORDER = (byte) 'N';
+    static final byte TAG_RAISE_LIMIT = (byte) 'L';
+    static final byte TAG_CARD_AUTH   = (byte) 'A';
+    static final byte TAG_PAID        = (byte) 'P';
+    static final byte TAG_TOPPED_UP   = (byte) 'T';
 
     static final byte PIN_LEN   = (byte) 6;
     static final byte PIN_TRIES = (byte) 3;
@@ -122,6 +138,13 @@ public class CanteenApplet extends Applet {
     static final short PHONE_OFF   = (short) 90;
     static final short CHALLENGE_LEN = (short) 16;
 
+    // ---- Vi tien: moi so tien tinh bang nghin dong ----
+    static final short WALLET_MAX    = (short) 5000;
+    static final short LIMIT_DEFAULT = (short) 100;
+    static final short NONCE_LEN     = (short) 8;
+    /** So giao dich gan nhat the giu lai; moi ban ghi vua mot khoi AES. */
+    static final short HISTORY_SIZE  = (short) 10;
+
     // ---- Vung lam viec trong ram[]: byte 0..239 la du lieu, 240..255 la IV ----
     static final short IV_OFF    = (short) 240;
     /** Dung luc tinh khoa: byte 0..31 la PIN/PUK dang xu ly, khong duoc de len nhau. */
@@ -129,6 +152,17 @@ public class CanteenApplet extends Applet {
     static final short DEK_OFF   = (short) 64;
     static final short WRAP_OFF  = (short) 80;
     static final short SALT_OFF  = (short) 96;
+    /**
+     * Dung cho lenh vi tien: 0..141 du lieu lenh | 144 vi ban ro 16 | 160 ban ghi lich su 16 |
+     * 176 ban tin dem ky. Vi: so du 2 | da chi hom nay 2 | han muc ngay 2 | ngay gan nhat 2 | 0 x 8.
+     */
+    static final short WALLET_OFF = (short) 144;
+    static final short W_BALANCE  = WALLET_OFF;
+    static final short W_SPENT    = (short) (WALLET_OFF + 2);
+    static final short W_LIMIT    = (short) (WALLET_OFF + 4);
+    static final short W_DAY      = (short) (WALLET_OFF + 6);
+    static final short RECORD_OFF = (short) 160;
+    static final short MSG_OFF    = (short) 176;
 
     // ---- Luu ben (EEPROM): con nguyen khi rut the ----
     private byte storedState;
@@ -146,6 +180,12 @@ public class CanteenApplet extends Applet {
     private final byte[] pinWrap;
     private final byte[] pukSalt;
     private final byte[] pukWrap;
+    /** IV 16 | vi da ma hoa 16. */
+    private final byte[] wallet;
+    /** Vong 10 ban ghi da ma hoa. Moi ban ghi co counter rieng nen khong bao gio trung nhau. */
+    private final byte[] history;
+    /** Tong so giao dich vi; ban ghi ke tiep nam o vi tri txCount % 10. */
+    private short txCount;
     private final OwnerPIN pin;
     private final OwnerPIN puk;
     private final KeyPair cardKeys;
@@ -179,6 +219,8 @@ public class CanteenApplet extends Applet {
         pinWrap = new byte[AES_BLOCK];
         pukSalt = new byte[AES_BLOCK];
         pukWrap = new byte[AES_BLOCK];
+        wallet = new byte[(short) (AES_BLOCK + AES_BLOCK)];
+        history = new byte[(short) (HISTORY_SIZE * AES_BLOCK)];
         pin = new OwnerPIN(PIN_TRIES, PIN_LEN);
         puk = new OwnerPIN(PUK_TRIES, PUK_LEN);
         cardKeys = newCardKeys();
@@ -239,7 +281,11 @@ public class CanteenApplet extends Applet {
             case INS_SET_PHONE:      setPhone(apdu);     break;
             case INS_READ_RAW:       readRaw(apdu);      break;
             case INS_INTERNAL_AUTH:  internalAuth(apdu); break;
-            // Dot 3: 40-44 vi tien -> them case tai day
+            case INS_GET_BALANCE:    getBalance(apdu);   break;
+            case INS_TOPUP:          topUp(apdu);        break;
+            case INS_PAY:            pay(apdu);          break;
+            case INS_GET_HISTORY:    getHistory(apdu);   break;
+            case INS_SET_LIMIT:      setLimit(apdu);     break;
             default:
                 ISOException.throwIt(ISO7816.SW_INS_NOT_SUPPORTED);
         }
@@ -344,6 +390,13 @@ public class CanteenApplet extends Applet {
         wrapDek((short) (CARD_ID_LEN + PIN_LEN), PUK_LEN, pukSalt, pukWrap);
         dek.setKey(ram, DEK_OFF);
         dekReady[0] = true;
+        wipe();
+
+        // Vi trong, han muc mac dinh
+        txCount = 0;
+        Util.setShort(ram, W_LIMIT, LIMIT_DEFAULT);
+        sealWallet();
+        saveWallet();
         steps = STEP_INIT;
         wipe();
     }
@@ -560,9 +613,7 @@ public class CanteenApplet extends Applet {
     private void updateProfile(APDU apdu) {
         requirePin();
         requireLength(receive(apdu), (short) (PROFILE_LEN + RSA_LEN));
-        if (counter == COUNTER_MAX) {
-            ISOException.throwIt(ISO7816.SW_CONDITIONS_NOT_SATISFIED);
-        }
+        requireCounterLeft();
         // ram da chat 240 byte nen phan dau cua ban tin nam o cuoi, dua vao chu ky truoc bang update()
         short end = putHeader(TAG_PROFILE, IV_OFF);
         end = Util.setShort(ram, end, counter);
@@ -693,6 +744,12 @@ public class CanteenApplet extends Applet {
                 short off = (short) (block * BLOCK_LEN);
                 send(apdu, photo, off, padded(photoBlockLen(off)));
                 break;
+            case P1_WALLET:
+                requireBlock(block, (short) 1);
+                Util.arrayCopyNonAtomic(history, (short) 0, ram, Util.arrayCopyNonAtomic(
+                        wallet, (short) 0, ram, (short) 0, (short) wallet.length), (short) history.length);
+                send(apdu, (short) (wallet.length + history.length));
+                break;
             default:
                 ISOException.throwIt(ISO7816.SW_INCORRECT_P1P2);
         }
@@ -739,6 +796,206 @@ public class CanteenApplet extends Applet {
         rsa.init(cardKeys.getPrivate(), Signature.MODE_SIGN);
         short len = rsa.sign(ram, (short) 0, off, ram, off);
         send(apdu, ram, off, len);
+    }
+
+    // =================================================================
+    //  VI TIEN
+    // =================================================================
+
+    /** 40 GET_BALANCE - can PIN. So du 2 | da chi 2 | han muc 2 | ngay gan nhat 2 | counter 2. */
+    private void getBalance(APDU apdu) {
+        requirePin();
+        requireP1P2Zero(apdu);
+        openWallet();
+        short end = Util.setShort(ram, (short) (W_DAY + 2), counter);
+        send(apdu, ram, WALLET_OFF, (short) (end - WALLET_OFF));
+        wipe();
+    }
+
+    /**
+     * 41 TOPUP - can PIN. Tien 2 | ngay 2 | counter 2 | nonce 8 | chu ky truong 128 tren
+     * 'N' | cardId 8 | tien 2 | ngay 2 | counter 2. Chi co PIN thi khong tu nap tien duoc.
+     */
+    private void topUp(APDU apdu) {
+        requirePin();
+        requireP1P2Zero(apdu);
+        requireLength(receive(apdu), (short) (6 + NONCE_LEN + RSA_LEN));
+        short amount = requireAmountAndDay();
+        short end = putHeader(TAG_TOPUP_ORDER, MSG_OFF);
+        end = Util.arrayCopyNonAtomic(ram, (short) 0, ram, end, (short) 6);
+        requireSchoolSignature(MSG_OFF, (short) (end - MSG_OFF), (short) (6 + NONCE_LEN));
+        if (Util.getShort(ram, (short) 4) != counter) {
+            ISOException.throwIt(SW_WRONG_COUNTER);   // lenh that nhung cu: bi ghi lai roi phat lai
+        }
+        openWallet();
+        short balance = Util.getShort(ram, W_BALANCE);
+        if (amount > (short) (WALLET_MAX - balance)) {
+            refuse(SW_WALLET_FULL);
+        }
+        Util.setShort(ram, W_BALANCE, (short) (balance + amount));
+        finish(apdu, TAG_TOPPED_UP, (short) 6);
+    }
+
+    /** 42 PAY - can PIN. Tien 2 | ngay 2 | nonce 8. The tu kiem so du va han muc ngay. */
+    private void pay(APDU apdu) {
+        requirePin();
+        requireP1P2Zero(apdu);
+        requireLength(receive(apdu), (short) (4 + NONCE_LEN));
+        short amount = requireAmountAndDay();
+        openWallet();
+        short day = Util.getShort(ram, (short) 2);
+        if (day > Util.getShort(ram, W_DAY)) {   // sang ngay moi; ngay lui lai thi khong duoc tinh lai tu dau
+            Util.setShort(ram, W_DAY, day);
+            Util.setShort(ram, W_SPENT, (short) 0);
+        }
+        short balance = Util.getShort(ram, W_BALANCE);
+        if (amount > balance) {
+            refuse(SW_INSUFFICIENT_FUNDS);
+        }
+        short spent = Util.getShort(ram, W_SPENT);
+        if (amount > (short) (Util.getShort(ram, W_LIMIT) - spent)) {
+            refuse(SW_DAILY_LIMIT);
+        }
+        Util.setShort(ram, W_BALANCE, (short) (balance - amount));
+        Util.setShort(ram, W_SPENT, (short) (spent + amount));
+        finish(apdu, TAG_PAID, (short) 4);
+    }
+
+    /**
+     * Doan cuoi chung cua TOPUP va PAY. Vao: ram[0..4) = tien | ngay, vi moi (ban ro) o WALLET_OFF.
+     * Ky bien nhan TRUOC khi ghi: ky lau nhat, lam truoc thi khoang "da tru tien ma chua kip tra loi"
+     * chi con vai mili giay. Vi, lich su va counter ghi chung mot giao dich: doi het hoac khong doi gi.
+     * Tra ve: so du 2 | counter 2 | chu ky the 128.
+     */
+    private void finish(APDU apdu, byte tag, short nonceOff) {
+        requireCounterLeft();
+        // Bien nhan: nhan | cardId 8 | tien 2 | so du moi 2 | counter moi 2 | ngay 2 | nonce 8
+        short body = putHeader(tag, MSG_OFF);
+        short end = Util.arrayCopyNonAtomic(ram, (short) 0, ram, body, (short) 2);
+        end = Util.arrayCopyNonAtomic(ram, W_BALANCE, ram, end, (short) 2);
+        end = Util.setShort(ram, end, (short) (counter + 1));
+        end = Util.arrayCopyNonAtomic(ram, (short) 2, ram, end, (short) 2);
+        // Ban ghi lich su: nhan | tien 2 | so du 2 | counter 2 | ngay 2 | 0 x 7
+        Util.arrayFillNonAtomic(ram, RECORD_OFF, AES_BLOCK, (byte) 0);
+        ram[RECORD_OFF] = tag;
+        Util.arrayCopyNonAtomic(ram, body, ram, (short) (RECORD_OFF + 1), (short) (end - body));
+        end = Util.arrayCopyNonAtomic(ram, nonceOff, ram, end, NONCE_LEN);
+
+        Util.arrayCopyNonAtomic(ram, (short) (body + 2), ram, (short) 0, (short) 4);
+        rsa.init(cardKeys.getPrivate(), Signature.MODE_SIGN);
+        short len = rsa.sign(ram, MSG_OFF, (short) (end - MSG_OFF), ram, (short) 4);
+
+        sealWallet();
+        aes.init(dek, Cipher.MODE_ENCRYPT);
+        aes.doFinal(ram, RECORD_OFF, AES_BLOCK, ram, RECORD_OFF);
+        JCSystem.beginTransaction();
+        saveWallet();
+        Util.arrayCopy(ram, RECORD_OFF, history, (short) (txCount % HISTORY_SIZE * AES_BLOCK), AES_BLOCK);
+        txCount++;
+        counter++;
+        JCSystem.commitTransaction();
+
+        closeSession();   // giao dich nao cung phai nhap lai PIN
+        send(apdu, (short) (4 + len));
+        wipe();
+    }
+
+    /** 43 GET_HISTORY - can PIN. Toi da 10 ban ghi 16 byte, moi nhat dung truoc. */
+    private void getHistory(APDU apdu) {
+        requirePin();
+        requireP1P2Zero(apdu);
+        short count = txCount < HISTORY_SIZE ? txCount : HISTORY_SIZE;
+        short from = txCount;
+        short end = 0;
+        while (count-- > 0) {
+            from--;
+            aes.init(dek, Cipher.MODE_DECRYPT);
+            end += aes.doFinal(history, (short) (from % HISTORY_SIZE * AES_BLOCK), AES_BLOCK, ram, end);
+        }
+        if (end > 0) {
+            send(apdu, end);
+        }
+        wipe();
+    }
+
+    /**
+     * 44 SET_LIMIT - can PIN. Ha: han muc 2. Nang: han muc 2 | chu ky truong 128 tren
+     * 'L' | cardId 8 | han muc 2 | counter 2; xong thi tang counter va tinh lai so da chi tu 0,
+     * nho vay cuu duoc the bi mot may sai dong ho ghi ngay o tuong lai.
+     */
+    private void setLimit(APDU apdu) {
+        requirePin();
+        requireP1P2Zero(apdu);
+        short len = receive(apdu);
+        boolean signed = len == (short) (2 + RSA_LEN);
+        if (!signed) {
+            requireLength(len, (short) 2);
+        }
+        short limit = Util.getShort(ram, (short) 0);
+        if (limit < 0 || limit > WALLET_MAX) {
+            ISOException.throwIt(ISO7816.SW_WRONG_DATA);
+        }
+        if (signed) {
+            requireCounterLeft();
+            short end = Util.setShort(ram, putHeader(TAG_RAISE_LIMIT, MSG_OFF), limit);
+            end = Util.setShort(ram, end, counter);
+            requireSchoolSignature(MSG_OFF, (short) (end - MSG_OFF), (short) 2);
+        }
+        openWallet();
+        if (signed) {
+            Util.setShort(ram, W_SPENT, (short) 0);
+            Util.setShort(ram, W_DAY, (short) 0);
+        } else if (limit > Util.getShort(ram, W_LIMIT)) {
+            refuse(SW_BAD_SCHOOL_SIGNATURE);
+        }
+        Util.setShort(ram, W_LIMIT, limit);
+        sealWallet();
+        JCSystem.beginTransaction();
+        saveWallet();
+        if (signed) {
+            counter++;
+        }
+        JCSystem.commitTransaction();
+        wipe();
+    }
+
+    /** Tu choi khi vi dang o ban ro trong RAM: xoa truoc roi moi bao loi. Phien PIN van mo. */
+    private void refuse(short sw) {
+        wipe();
+        ISOException.throwIt(sw);
+    }
+
+    /** Tien o ram[0..2) phai tu 1 den 5000, ngay o ram[2..4) khong am. Tra ve so tien. */
+    private short requireAmountAndDay() {
+        short amount = Util.getShort(ram, (short) 0);
+        if (amount <= 0 || amount > WALLET_MAX || ram[2] < 0) {
+            ISOException.throwIt(ISO7816.SW_WRONG_DATA);
+        }
+        return amount;
+    }
+
+    private void requireCounterLeft() {
+        if (counter == COUNTER_MAX) {
+            ISOException.throwIt(ISO7816.SW_CONDITIONS_NOT_SATISFIED);
+        }
+    }
+
+    /** Giai ma vi ra ram[WALLET_OFF..]. */
+    private void openWallet() {
+        aes.init(dek, Cipher.MODE_DECRYPT, wallet, (short) 0, AES_BLOCK);
+        aes.doFinal(wallet, AES_BLOCK, AES_BLOCK, ram, WALLET_OFF);
+    }
+
+    /** Ma hoa vi trong RAM voi IV moi. Goi truoc beginTransaction, roi saveWallet() moi ghi EEPROM. */
+    private void sealWallet() {
+        random.generateData(ram, IV_OFF, AES_BLOCK);
+        aes.init(dek, Cipher.MODE_ENCRYPT, ram, IV_OFF, AES_BLOCK);
+        aes.doFinal(ram, WALLET_OFF, AES_BLOCK, ram, WALLET_OFF);
+    }
+
+    private void saveWallet() {
+        Util.arrayCopy(ram, IV_OFF, wallet, (short) 0, AES_BLOCK);
+        Util.arrayCopy(ram, WALLET_OFF, wallet, AES_BLOCK, AES_BLOCK);
     }
 
     // =================================================================

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="canteen.desktop.ui.MenuView" styleClass="screen">
+    <Label text="Thực đơn" styleClass="title"/>
+    <HBox spacing="18">
+        <TableView fx:id="table" prefHeight="330" prefWidth="540" HBox.hgrow="ALWAYS"/>
+        <VBox spacing="8" minWidth="300" styleClass="card">
+            <Label fx:id="formTitle" styleClass="subtitle"/>
+            <Label text="Tên món"/>
+            <TextField fx:id="name"/>
+            <Label text="Nhóm"/>
+            <ComboBox fx:id="category" editable="true" maxWidth="Infinity"/>
+            <Label text="Giá (đồng)"/>
+            <TextField fx:id="price" onAction="#save"/>
+            <CheckBox fx:id="available" text="Đang bán"/>
+            <HBox spacing="8">
+                <Button fx:id="saveDish" text="Lưu" onAction="#save" styleClass="primary"/>
+                <Button text="Thêm món khác" onAction="#addNew"/>
+            </HBox>
+        </VBox>
+    </HBox>
+</VBox>

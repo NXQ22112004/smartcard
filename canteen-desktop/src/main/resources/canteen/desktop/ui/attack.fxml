@@ -8,11 +8,11 @@
         <HBox spacing="16">
             <VBox spacing="6" HBox.hgrow="ALWAYS">
                 <Button fx:id="steal" text="Đọc trộm, không cần PIN" onAction="#steal" styleClass="primary"/>
-                <TextArea fx:id="raw" editable="false" styleClass="log, dump" prefColumnCount="50" prefRowCount="9"/>
+                <TextArea fx:id="raw" editable="false" styleClass="log, dump" prefColumnCount="50" prefRowCount="8"/>
             </VBox>
             <VBox spacing="6" HBox.hgrow="ALWAYS">
                 <Button fx:id="readNormally" text="Đọc bình thường, phải có PIN" onAction="#readNormally"/>
-                <TextArea fx:id="plain" editable="false" styleClass="log, dump" prefColumnCount="50" prefRowCount="9"/>
+                <TextArea fx:id="plain" editable="false" styleClass="log, dump" prefColumnCount="50" prefRowCount="8"/>
             </VBox>
         </HBox>
     </VBox>
@@ -24,4 +24,14 @@
         </VBox>
         <Button fx:id="forge" text="Làm và cắm thẻ giả" onAction="#insertForgery" minWidth="170"/>
     </HBox>
+    <VBox spacing="6" styleClass="card, compact">
+        <Label text="3. Chủ thẻ gian lận tiền" styleClass="subtitle"/>
+        <Label text="Đã nhập đúng PIN vẫn không tự nạp tiền được: thẻ đòi chữ ký của trường, và mỗi chữ ký chỉ dùng được một lần."
+               wrapText="true"/>
+        <HBox spacing="10" alignment="CENTER_LEFT">
+            <Button fx:id="forgeTopUp" text="Tự nạp 1.000.000 đ" onAction="#forgeTopUp" minWidth="170"/>
+            <Button fx:id="replay" text="Gửi lại lệnh nạp cũ" onAction="#replayTopUp" minWidth="170"/>
+        </HBox>
+        <Label fx:id="moneyResult" wrapText="true" styleClass="tries"/>
+    </VBox>
 </VBox>

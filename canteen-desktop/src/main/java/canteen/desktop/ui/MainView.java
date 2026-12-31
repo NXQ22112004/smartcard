@@ -2,6 +2,8 @@ package canteen.desktop.ui;
 
 import canteen.api.CardState;
 import canteen.api.CardStatus;
+import canteen.desktop.data.StaffRepo.Role;
+import canteen.desktop.data.StaffRepo.Staff;
 import canteen.desktop.service.Verdict;
 import canteen.link.PcscCardService;
 import canteen.link.SimCardService;
@@ -13,6 +15,7 @@ import javafx.collections.FXCollections;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
+import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
@@ -22,6 +25,7 @@ import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 
 /** Khung chính: đầu đọc và khay thẻ ở trên, menu bên trái, màn hình ở giữa, nhật ký APDU ở dưới. */
 public final class MainView {
@@ -45,6 +49,13 @@ public final class MainView {
     @FXML private Label notice;
     @FXML private StackPane content;
     @FXML private ToggleGroup nav;
+    @FXML private VBox adminNav;
+    @FXML private VBox cashierNav;
+    @FXML private ToggleButton loginItem;
+    @FXML private ToggleButton issueItem;
+    @FXML private ToggleButton posItem;
+    @FXML private Label who;
+    @FXML private Button logoutButton;
     @FXML private TextArea log;
     @FXML private CheckBox fullLog;
 
@@ -84,8 +95,30 @@ public final class MainView {
             }
         });
         model.openBackend();   // xếp hàng trước, để màn đầu tiên đọc được danh sách sinh viên
-        open((ToggleButton) nav.getSelectedToggle());
+        model.staffProperty().addListener((o, was, now) -> staffChanged(now));
+        for (Node item : List.of(adminNav, cashierNav, loginItem, who, logoutButton)) {
+            item.managedProperty().bind(item.visibleProperty());
+        }
+        staffChanged(null);
         connect();
+    }
+
+    /** Ai thấy mục nào. Giấu mục chỉ cho gọn: dịch vụ bên dưới tự kiểm quyền lần nữa. */
+    private void staffChanged(Staff staff) {
+        adminNav.setVisible(staff != null && staff.role() == Role.ADMIN);
+        cashierNav.setVisible(staff != null);
+        loginItem.setVisible(staff == null);
+        who.setVisible(staff != null);
+        logoutButton.setVisible(staff != null);
+        who.setText(staff == null ? "" : staff.username() + " · " + staff.role().label());
+        ToggleButton first = staff == null ? loginItem : staff.role() == Role.ADMIN ? issueItem : posItem;
+        first.setSelected(true);
+        open(first);
+    }
+
+    @FXML
+    private void logout() {
+        model.logout();
     }
 
     // ---- Menu ----
@@ -189,9 +222,9 @@ public final class MainView {
                 + "   ·   PIN còn " + status.pinTries() + " lượt   ·   PUK còn " + status.pukTries() + " lượt");
     }
 
-    /** Thẻ trắng thì không có gì để kiểm nên không hiện nhãn. */
+    /** Thẻ trắng, thẻ vô hiệu thì nhãn trạng thái đã nói đủ. */
     private void showVerdict(Verdict result) {
-        boolean shown = result != null && result.kind() != Verdict.Kind.BLANK;
+        boolean shown = result != null && result.kind() != Verdict.Kind.BLANK && result.kind() != Verdict.Kind.TERMINATED;
         verdict.setVisible(shown);
         if (shown) {
             verdict.setText(result.kind().label());

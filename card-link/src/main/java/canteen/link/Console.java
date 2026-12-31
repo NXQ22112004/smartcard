@@ -39,6 +39,11 @@ public final class Console {
               mokhoa <puk> <pin>   mở khóa bằng PUK và đặt PIN mới
               hoso                 đọc hồ sơ (phải nhập PIN trước)
               sdt <số>             chủ thẻ đổi số điện thoại (phải nhập PIN trước)
+              sodu                 số dư, hạn mức (phải nhập PIN trước); tiền tính bằng nghìn đồng
+              nap <nghìn>          nạp tiền, ví dụ: nap 200 là 200.000 đ (phải nhập PIN trước)
+              tra <nghìn>          trả tiền (phải nhập PIN trước)
+              lichsu               10 giao dịch gần nhất ghi trên thẻ (phải nhập PIN trước)
+              hanmuc <nghìn>       chủ thẻ tự hạ hạn mức mỗi ngày (phải nhập PIN trước)
               tho                  đọc thô EEPROM, không cần PIN: chỉ thấy dữ liệu đã mã hóa
               thatgia              hỏi thẻ một số ngẫu nhiên, kiểm chữ ký bằng khóa thẻ lưu lúc phát hành
               dangxuat             đóng phiên PIN
@@ -115,6 +120,19 @@ public final class Console {
                     new ProfileService(session()).setPhone(argument(words, 1));
                     out.println("Đã đổi số điện thoại.");
                 }
+                case "sodu" -> out.println(new WalletService(session()).state());
+                case "nap" -> {
+                    int counter = session().status().counter();
+                    out.println("Số dư mới: " + new WalletService(session()).topUp(issuedId(), issuedKey, number(words),
+                            LocalDate.now(), counter, SchoolSigner.with(schoolKeys.getPrivate())).balance());
+                }
+                case "tra" -> out.println("Số dư mới: " + new WalletService(session()).pay(issuedId(), issuedKey,
+                        number(words), LocalDate.now()).balance());
+                case "lichsu" -> new WalletService(session()).history().forEach(out::println);
+                case "hanmuc" -> {
+                    new WalletService(session()).lowerLimit(number(words));
+                    out.println("Đã đổi hạn mức.");
+                }
                 case "tho" -> out.println(Codec.hex(new ProfileService(session()).readRawProfile()));
                 case "thatgia" -> authenticate();
                 case "dangxuat" -> new PinService(session()).logout();
@@ -139,11 +157,19 @@ public final class Console {
     }
 
     private void authenticate() throws CardOpException {
+        out.println(CardAuthenticator.holdsKey(session(), issuedId(), issuedKey) ? "Đúng là thẻ vừa phát hành."
+                : "KHÔNG phải thẻ vừa phát hành.");
+    }
+
+    private byte[] issuedId() {
         if (issuedKey == null) {
             throw new IllegalArgumentException("chưa có khóa để so: hãy phát hành một thẻ trong lần chạy này trước");
         }
-        out.println(CardAuthenticator.holdsKey(session(), issuedId, issuedKey) ? "Đúng là thẻ vừa phát hành."
-                : "KHÔNG phải thẻ vừa phát hành.");
+        return issuedId;
+    }
+
+    private static int number(String[] words) {
+        return Integer.parseInt(argument(words, 1));
     }
 
     private void issue(String number, String pin) throws CardOpException {

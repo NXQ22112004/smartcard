@@ -9,6 +9,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.SQLIntegrityConstraintViolationException;
+import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -31,9 +32,26 @@ public final class Database implements AutoCloseable {
     private boolean inTransaction;
 
     public Database(AppConfig config) {
+        this(config, true);
+    }
+
+    /** {@code prepare} false: dùng CSDL đúng như nó đang có, không tạo thêm bảng. */
+    public Database(AppConfig config, boolean prepare) {
         this.config = config;
+        if (!prepare) {
+            return;
+        }
         for (String statement : schema()) {
             update(statement);
+        }
+        addColumnIfMissing("cards", "last_balance", "INT NOT NULL DEFAULT 0");   // CSDL tạo từ đợt 2 chưa có
+    }
+
+    private void addColumnIfMissing(String table, String column, String definition) {
+        try {
+            query("SELECT " + column + " FROM " + table + " WHERE 1 = 0", row -> null);
+        } catch (DataException missing) {
+            update("ALTER TABLE " + table + " ADD COLUMN " + column + " " + definition);
         }
     }
 
@@ -57,6 +75,20 @@ public final class Database implements AutoCloseable {
     public synchronized int update(String sql, Object... values) {
         try (PreparedStatement statement = prepare(sql, values)) {
             return statement.executeUpdate();
+        } catch (SQLException e) {
+            throw failure(e);
+        }
+    }
+
+    /** Thêm một dòng, trả về khóa chính mà CSDL tự tăng. */
+    public synchronized long insert(String sql, Object... values) {
+        try (PreparedStatement statement = bind(
+                connection().prepareStatement(sql, Statement.RETURN_GENERATED_KEYS), values)) {
+            statement.executeUpdate();
+            try (ResultSet key = statement.getGeneratedKeys()) {
+                key.next();
+                return key.getLong(1);
+            }
         } catch (SQLException e) {
             throw failure(e);
         }
@@ -88,7 +120,10 @@ public final class Database implements AutoCloseable {
     }
 
     private PreparedStatement prepare(String sql, Object... values) throws SQLException {
-        PreparedStatement statement = connection().prepareStatement(sql);
+        return bind(connection().prepareStatement(sql), values);
+    }
+
+    private static PreparedStatement bind(PreparedStatement statement, Object... values) throws SQLException {
         for (int i = 0; i < values.length; i++) {
             statement.setObject(i + 1, values[i]);
         }

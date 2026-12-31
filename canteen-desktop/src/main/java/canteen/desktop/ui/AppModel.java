@@ -5,11 +5,13 @@ import canteen.api.CardState;
 import canteen.api.CardStatus;
 import canteen.desktop.data.AppConfig;
 import canteen.desktop.data.DataException;
+import canteen.desktop.data.StaffRepo.Staff;
 import canteen.desktop.service.Backend;
 import canteen.desktop.service.CardDesk;
 import canteen.desktop.service.CardDesk.Found;
 import canteen.desktop.service.ForgeryDemo;
 import canteen.desktop.service.Verdict;
+import canteen.desktop.service.WireTap;
 import canteen.link.CardWatcher;
 import canteen.link.PcscCardService;
 import canteen.link.SimCardService;
@@ -45,9 +47,12 @@ public final class AppModel implements AutoCloseable {
 
     private final int hostPort;
     private final CardDesk desk = new CardDesk();
+    private final WireTap wireTap = new WireTap(desk.log());
     private final Path folder;
     /** Ghi ở luồng nền, đọc ở mọi luồng. */
     private volatile Backend backend;
+    /** Vì sao lần mở gần nhất hỏng, để thao tác nào vướng phải cũng nói đúng nguyên nhân. */
+    private volatile String openError;
     private final ExecutorService worker = Executors.newSingleThreadExecutor(job -> {
         Thread thread = new Thread(job, "card-worker");
         thread.setDaemon(true);
@@ -56,6 +61,7 @@ public final class AppModel implements AutoCloseable {
     private final ReadOnlyObjectWrapper<CardStatus> status = new ReadOnlyObjectWrapper<>();
     private final ReadOnlyObjectWrapper<Verdict> verdict = new ReadOnlyObjectWrapper<>();
     private final ReadOnlyStringWrapper database = new ReadOnlyStringWrapper("CSDL: đang mở…");
+    private final ReadOnlyObjectWrapper<Staff> staff = new ReadOnlyObjectWrapper<>();
     private final ReadOnlyBooleanWrapper pinOpen = new ReadOnlyBooleanWrapper();
     private final ReadOnlyBooleanWrapper busy = new ReadOnlyBooleanWrapper();
     private final ReadOnlyObjectWrapper<Notice> notice = new ReadOnlyObjectWrapper<>(QUIET);
@@ -87,6 +93,11 @@ public final class AppModel implements AutoCloseable {
         return database.getReadOnlyProperty();
     }
 
+    /** Nhân viên đang đăng nhập; null là không có ai. */
+    public ReadOnlyObjectProperty<Staff> staffProperty() {
+        return staff.getReadOnlyProperty();
+    }
+
     /** Thẻ đang mở phiên PIN. */
     public ReadOnlyBooleanProperty pinOpenProperty() {
         return pinOpen.getReadOnlyProperty();
@@ -113,8 +124,8 @@ public final class AppModel implements AutoCloseable {
     /** @throws DataException nếu CSDL hoặc kho khóa chưa mở được */
     Backend backend() {
         if (backend == null) {
-            throw new DataException("Chưa mở được CSDL hoặc kho khóa. Xem file " + folder.resolve(AppConfig.FILE)
-                    + " rồi bấm Kết nối để thử lại.");
+            throw new DataException((openError == null ? "Chưa mở được CSDL hoặc kho khóa." : openError)
+                    + " Sửa xong thì bấm Kết nối để thử lại. Cấu hình nằm ở " + folder.resolve(AppConfig.FILE));
         }
         return backend;
     }
@@ -125,6 +136,10 @@ public final class AppModel implements AutoCloseable {
 
     CardDesk desk() {
         return desk;
+    }
+
+    WireTap wireTap() {
+        return wireTap;
     }
 
     void say(String text) {
@@ -160,7 +175,28 @@ public final class AppModel implements AutoCloseable {
             database.set("CSDL: " + name);
         }, error -> {
             opening = false;
+            openError = Messages.of(error);
             database.set("CSDL: LỖI");
+        });
+    }
+
+    // ---- Nhân viên ----
+
+    void login(String username, String password, boolean firstAdmin) {
+        background(() -> firstAdmin ? backend().access().createFirstAdmin(username, password)
+                : backend().access().login(username, password), found -> {
+            staff.set(found);
+            say("Xin chào " + found.username() + ", bạn đang dùng quyền " + found.role().label() + ".");
+        });
+    }
+
+    void logout() {
+        background(() -> {
+            backend().access().logout();
+            return null;
+        }, done -> {
+            staff.set(null);
+            say("Đã đăng xuất");
         });
     }
 
@@ -217,6 +253,12 @@ public final class AppModel implements AutoCloseable {
             desk.endSession();
             return change.call();
         }, found -> cardChanged(found, message));
+    }
+
+    /** Vừa làm một việc ngoài {@link #onCard} khiến thẻ đổi trạng thái. */
+    void showCard(Found found, String message) {
+        cardChanged(found, message);
+        say(message);
     }
 
     private void cardChanged(Found found, String message) {
@@ -319,7 +361,7 @@ public final class AppModel implements AutoCloseable {
         background(job, onDone, error -> { });
     }
 
-    private <T> void background(Callable<T> job, Consumer<T> onDone, Consumer<Exception> onError) {
+    <T> void background(Callable<T> job, Consumer<T> onDone, Consumer<Exception> onError) {
         if (worker.isShutdown()) {
             return;   // cửa sổ đang đóng mà đầu đọc còn báo rút thẻ
         }

@@ -17,7 +17,7 @@ import java.util.Optional;
 public final class CardRepo {
 
     private static final String SELECT = "SELECT c.card_id, c.student_id, s.full_name, c.status, c.public_key,"
-            + " c.issued_at, c.expires_at, c.last_counter"
+            + " c.issued_at, c.expires_at, c.last_counter, c.last_balance"
             + " FROM cards c JOIN students s ON s.student_id = c.student_id";
 
     private final Database db;
@@ -42,8 +42,9 @@ public final class CardRepo {
         db.transaction(() -> {
             db.update("DELETE FROM cards WHERE student_id = ? AND status = ? AND public_key IS NULL",
                     owner, Status.PENDING.name());
-            db.update("UPDATE cards SET status = ? WHERE student_id = ? AND card_id <> ? AND status IN (?, ?)",
-                    Status.REPLACED.name(), owner, cardId, Status.ACTIVE.name(), Status.PENDING.name());
+            db.update("UPDATE cards SET status = ? WHERE student_id = ? AND card_id <> ? AND status IN (?, ?, ?)",
+                    Status.REPLACED.name(), owner, cardId, Status.ACTIVE.name(), Status.PENDING.name(),
+                    Status.LOST.name());
             db.update("UPDATE cards SET status = ?, issued_at = ? WHERE card_id = ?",
                     Status.ACTIVE.name(), now.truncatedTo(ChronoUnit.SECONDS), cardId);
         });
@@ -72,8 +73,35 @@ public final class CardRepo {
                 (lost ? Status.LOST : Status.ACTIVE).name(), cardId, (lost ? Status.ACTIVE : Status.LOST).name()) == 1;
     }
 
-    public void saveSigned(long cardId, LocalDate expiry, int counter) {
-        db.update("UPDATE cards SET expires_at = ?, last_counter = ? WHERE card_id = ?", expiry, counter, cardId);
+    public void saveExpiry(long cardId, LocalDate expiry) {
+        db.update("UPDATE cards SET expires_at = ? WHERE card_id = ?", expiry, cardId);
+    }
+
+    /** Thẻ vừa nhận một lệnh có chữ ký trường mà không đụng tới tiền. */
+    public void saveCounter(long cardId, int counter) {
+        db.update("UPDATE cards SET last_counter = ? WHERE card_id = ?", counter, cardId);
+    }
+
+    public void saveWallet(long cardId, int balance, int counter) {
+        db.update("UPDATE cards SET last_balance = ?, last_counter = ? WHERE card_id = ?", balance, counter, cardId);
+    }
+
+    public void terminate(long cardId) {
+        db.update("UPDATE cards SET status = ? WHERE card_id = ?", Status.TERMINATED.name(), cardId);
+    }
+
+    /** Tiền còn ở những thẻ người này không dùng được nữa, chờ chuyển sang thẻ {@code currentCard}. */
+    public int oldBalance(long currentCard) {
+        return db.query("SELECT COALESCE(SUM(o.last_balance), 0) FROM cards o JOIN cards c ON c.student_id = o.student_id"
+                + " WHERE c.card_id = ? AND o.card_id <> c.card_id AND o.status IN (?, ?)", r -> r.getInt(1),
+                currentCard, Status.REPLACED.name(), Status.TERMINATED.name()).get(0);
+    }
+
+    /** Tiền đã sang thẻ mới: xóa ở thẻ cũ để không chuyển được lần hai. */
+    public void clearOldBalance(long currentCard) {
+        String owner = find(currentCard).orElseThrow().studentId();
+        db.update("UPDATE cards SET last_balance = 0 WHERE student_id = ? AND card_id <> ? AND status IN (?, ?)",
+                owner, currentCard, Status.REPLACED.name(), Status.TERMINATED.name());
     }
 
     public byte[] sealedPuk(long cardId) {
@@ -85,7 +113,7 @@ public final class CardRepo {
         return new CardRow(r.getLong("card_id"), r.getString("student_id"), r.getString("full_name"),
                 Status.valueOf(r.getString("status")), key(r.getBytes("public_key")),
                 r.getObject("issued_at", LocalDateTime.class), r.getObject("expires_at", LocalDate.class),
-                r.getInt("last_counter"));
+                r.getInt("last_counter"), r.getInt("last_balance"));
     }
 
     private static PublicKey key(byte[] encoded) {

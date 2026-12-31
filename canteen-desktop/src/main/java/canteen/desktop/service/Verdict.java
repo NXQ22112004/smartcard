@@ -26,6 +26,11 @@ public record Verdict(Kind kind, String message) {
             return label;
         }
 
+        /** Chữ ký của thẻ đã khớp, dù thẻ còn hiệu lực hay không. */
+        public boolean provenGenuine() {
+            return this == GENUINE || this == EXPIRED || this == LOST || this == REPLACED;
+        }
+
         /** false: phần mềm không gửi thêm lệnh nào cho thẻ này. */
         public boolean usable() {
             return usable;
