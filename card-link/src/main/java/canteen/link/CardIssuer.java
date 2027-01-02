@@ -16,7 +16,7 @@ import java.security.spec.RSAPublicKeySpec;
 import java.util.Arrays;
 import java.util.function.Consumer;
 
-/** Phát hành và vô hiệu hóa thẻ (mảng 1, phía máy tính). */
+/** Phát hành và vô hiệu hóa thẻ, phía máy tính. */
 public final class CardIssuer {
 
     private final CardSession session;

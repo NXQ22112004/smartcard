@@ -10,7 +10,7 @@ import canteen.api.SignedMessages;
 import java.io.ByteArrayOutputStream;
 import java.util.Arrays;
 
-/** Ghi và đọc hồ sơ, ảnh trên thẻ (mảng 3, phía máy tính). */
+/** Ghi và đọc hồ sơ, ảnh trên thẻ, phía máy tính. */
 public final class ProfileService {
 
     /** {@code photo}: ảnh JPEG, mảng rỗng nếu thẻ không có ảnh. */

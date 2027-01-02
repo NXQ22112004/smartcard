@@ -20,8 +20,8 @@ import javacardx.crypto.Cipher;
 /**
  * THE CAN TIN TRUONG - applet duy nhat tren the.
  *
- * Da co: vong doi the (mang 1), PIN va PUK (mang 2), ho so va anh ma hoa AES (mang 3),
- * xac thuc the bang RSA (mang 4), vi tien (mang 5). Bang lenh day du: docs/APDU.md.
+ * Gom: vong doi the, PIN va PUK, ho so va anh ma hoa AES,
+ * xac thuc the bang RSA, vi tien. Bang lenh day du: docs/APDU.md.
  *
  * Khoa ma hoa: du lieu ma hoa bang DEK (AES-128 ngau nhien). EEPROM chi giu DEK da "boc"
  * bang khoa sinh tu PIN va bang khoa sinh tu PUK. DEK ban ro chi o trong RAM.

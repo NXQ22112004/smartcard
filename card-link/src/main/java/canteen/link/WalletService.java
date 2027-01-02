@@ -15,7 +15,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.function.Function;
 
-/** Ví tiền trên thẻ (mảng 5, phía máy tính). Lệnh nào cũng phải nhập PIN trước. */
+/** Ví tiền trên thẻ, phía máy tính. Lệnh nào cũng phải nhập PIN trước. */
 public final class WalletService {
 
     private static final SecureRandom RANDOM = new SecureRandom();

@@ -5,7 +5,7 @@ import canteen.api.Commands;
 import java.util.Arrays;
 
 /**
- * PIN và PUK (mảng 2, phía máy tính). Mọi mảng PIN/PUK truyền vào đều bị xóa sau khi dùng.
+ * PIN và PUK, phía máy tính. Mọi mảng PIN/PUK truyền vào đều bị xóa sau khi dùng.
  * Sai mã: {@link CardOpException} loại WRONG_PIN, số lần còn lại ở {@code triesLeft()}.
  */
 public final class PinService {
