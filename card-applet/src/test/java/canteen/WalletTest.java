@@ -31,7 +31,7 @@ import javax.crypto.spec.SecretKeySpec;
 import org.junit.Before;
 import org.junit.Test;
 
-/** Đợt 3: ví tiền trên thẻ. Thẻ tự kiểm số dư, hạn mức, chữ ký của trường; không tin phần mềm. */
+/** Ví tiền trên thẻ. Thẻ tự kiểm số dư, hạn mức, chữ ký của trường; không tin phần mềm. */
 public class WalletTest extends AppletTestBase {
 
     private static final LocalDate TODAY = LocalDate.of(2026, 12, 2);

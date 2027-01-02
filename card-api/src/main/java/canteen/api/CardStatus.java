@@ -20,6 +20,11 @@ public record CardStatus(int version, CardState state, int steps, int pinTries, 
                 Codec.hex(Arrays.copyOfRange(d, 9, LENGTH)).replace(" ", ""));
     }
 
+    /** Mã thẻ dạng số, như in trên màn hình và lưu trong CSDL. */
+    public long number() {
+        return Long.parseUnsignedLong(cardId, 16);
+    }
+
     public boolean hasStep(int step) {
         return (steps & step) == step;
     }

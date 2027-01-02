@@ -187,23 +187,28 @@ public final class Commands {
 
     /** Lệnh thô để thử tay trong console. */
     public static Command raw(byte[] apdu) {
+        return raw("THÔ", apdu);
+    }
+
+    /** Lệnh thô có tên riêng trong nhật ký. */
+    public static Command raw(String name, byte[] apdu) {
         if (apdu.length < 4) {
             throw new IllegalArgumentException("APDU phải có ít nhất 4 byte: CLA INS P1 P2");
         }
         int[] h = {apdu[0] & 0xFF, apdu[1] & 0xFF, apdu[2] & 0xFF, apdu[3] & 0xFF};
         if (apdu.length == 4) {
-            return Command.of("THÔ", h[0], h[1], h[2], h[3], NONE, Command.NO_LE);
+            return Command.of(name, h[0], h[1], h[2], h[3], NONE, Command.NO_LE);
         }
         int p3 = apdu[4] & 0xFF;
         if (apdu.length == 5) {
-            return Command.of("THÔ", h[0], h[1], h[2], h[3], NONE, p3);
+            return Command.of(name, h[0], h[1], h[2], h[3], NONE, p3);
         }
         int extra = apdu.length - 5 - p3;
         if (p3 == 0 || extra < 0 || extra > 1) {
             throw new IllegalArgumentException("Lc = " + p3 + " không khớp số byte dữ liệu");
         }
         byte[] data = Arrays.copyOfRange(apdu, 5, 5 + p3);
-        Command c = Command.of("THÔ", h[0], h[1], h[2], h[3], data, extra == 1 ? apdu[5 + p3] & 0xFF : Command.NO_LE);
+        Command c = Command.of(name, h[0], h[1], h[2], h[3], data, extra == 1 ? apdu[5 + p3] & 0xFF : Command.NO_LE);
         return switch (h[1]) {
             case 0x11 -> c.secretFrom(CARD_ID_LEN);
             case 0x20, 0x21, 0x22 -> c.secretFrom(0);

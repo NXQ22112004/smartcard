@@ -31,8 +31,7 @@ public final class UnblockView implements Views.Screen {
     /** Tra PUK đã cất lúc phát hành. Ô nhập vẫn che; mỗi lần tra đều ghi vào nhật ký hệ thống. */
     @FXML
     private void fetchPuk() {
-        model.onCard(session -> new String(model.backend().readPuk(
-                Long.parseUnsignedLong(session.lastStatus().cardId(), 16))), code -> {
+        model.onCard(session -> new String(model.backend().readPuk(session.lastStatus().number())), code -> {
             puk.setText(code);
             newPin.requestFocus();
             model.say("Đã lấy PUK từ CSDL. Mời chủ thẻ đặt PIN mới.");

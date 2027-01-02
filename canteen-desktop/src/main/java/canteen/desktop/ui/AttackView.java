@@ -106,7 +106,7 @@ public final class AttackView implements Views.Screen {
             model.warn("Chưa nghe lén được lệnh nào. Hãy nạp tiền một lần ở màn Nạp tiền, cho đúng thẻ này.");
             return;
         }
-        cheat(session -> session.send(Commands.raw(old)), "Gửi lại lệnh nạp cũ");
+        cheat(session -> session.send(Commands.raw("TOPUP CŨ", old)), "Gửi lại lệnh nạp cũ");
     }
 
     private void cheat(CardDesk.Step<byte[]> trick, String what) {

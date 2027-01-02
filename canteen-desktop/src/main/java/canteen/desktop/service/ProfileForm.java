@@ -6,12 +6,15 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
+import java.util.List;
 import java.util.Locale;
 
 /** Thông tin gõ trên màn phát hành. Sai ở đâu báo ở đó, bằng câu người dùng hiểu được. */
 public record ProfileForm(String studentId, String fullName, String birthDate, String className,
                           String faculty, String phone, ProfileRecord.Type type, String expiry) {
 
+    /** Các khoa gợi ý trong ô chọn; ô này vẫn gõ được khoa khác. */
+    public static final List<String> FACULTIES = List.of("CNTT", "ATTT", "ĐTVT");
     public static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/uuuu", Locale.ROOT);
     /** Nhận cả 5/9/2004 lẫn 05/09/2004, từ chối ngày không có thật như 31/02. */
     private static final DateTimeFormatter TYPED =

@@ -44,7 +44,7 @@ public final class Database implements AutoCloseable {
         for (String statement : schema()) {
             update(statement);
         }
-        addColumnIfMissing("cards", "last_balance", "INT NOT NULL DEFAULT 0");   // CSDL tạo từ đợt 2 chưa có
+        addColumnIfMissing("cards", "last_balance", "INT NOT NULL DEFAULT 0");   // CSDL tạo từ bản chưa có ví tiền
     }
 
     private void addColumnIfMissing(String table, String column, String definition) {

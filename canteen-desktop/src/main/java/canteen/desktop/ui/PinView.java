@@ -1,20 +1,21 @@
 package canteen.desktop.ui;
 
+import canteen.desktop.ui.PinGate.Customer;
 import canteen.link.PinService;
 import javafx.beans.binding.Bindings;
 import javafx.fxml.FXML;
-import javafx.scene.control.Button;
+import javafx.scene.Node;
 import javafx.scene.control.Label;
 
-/** Nhập PIN để mở phiên làm việc với thẻ. */
+/** Mở và đóng phiên PIN. Mở ở đây rồi thì các màn khác của chủ thẻ không hỏi lại. */
 public final class PinView implements Views.Screen {
 
     private final AppModel model;
 
-    @FXML private PinField pin;
-    @FXML private PinPad pad;
+    @FXML private PinGate gate;
+    @FXML private Node session;
+    @FXML private Label owner;
     @FXML private Label tries;
-    @FXML private Button logout;
 
     public PinView(AppModel model) {
         this.model = model;
@@ -22,36 +23,22 @@ public final class PinView implements Views.Screen {
 
     @FXML
     private void initialize() {
-        pad.attach(pin);
-        logout.disableProperty().bind(model.pinOpenProperty().not());
+        gate.setTitle("PIN 6 số");
+        gate.setGreeting("PIN đúng. Phiên PIN mở cho đến khi rút thẻ, đăng xuất hoặc trả tiền xong.");
+        gate.guard(model, session, this::show, () -> owner.setText(""));
         tries.textProperty().bind(Bindings.createStringBinding(() -> model.statusProperty().get() == null
                 ? "Hãy cắm thẻ trước" : "Còn " + model.statusProperty().get().pinTries() + " lần thử",
                 model.statusProperty()));
     }
 
-    @FXML
-    private void confirm() {
-        char[] typed;
-        try {
-            typed = pin.value("PIN");
-        } catch (IllegalArgumentException e) {
-            model.warn(e.getMessage());
-            return;
-        }
-        pad.reset();
-        model.onCard(session -> {
-            new PinService(session).verify(typed);
-            return model.backend().money().open(session);
-        }, ledger -> {
-            model.setPinOpen(true);
-            PinGate.tell(model, ledger, "PIN đúng. Phiên PIN mở cho đến khi rút thẻ, đăng xuất hoặc trả tiền xong.");
-        }, error -> pin.requestFocus());
+    private void show(Customer found) {
+        owner.setText(found.holder().profile().fullName());
     }
 
     @FXML
     private void logout() {
-        model.onCard(session -> {
-            new PinService(session).logout();
+        model.onCard(card -> {
+            new PinService(card).logout();
             return null;
         }, done -> {
             model.setPinOpen(false);
@@ -61,11 +48,11 @@ public final class PinView implements Views.Screen {
 
     @Override
     public void shown() {
-        pad.reset();
+        gate.enter();
     }
 
     @Override
     public void hidden() {
-        pad.reset();
+        gate.leave();
     }
 }

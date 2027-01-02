@@ -1,4 +1,12 @@
 // Thư viện của phần thẻ nằm sẵn trong libs/. Chỉ JavaFX (canteen-desktop) tải từ Maven Central ở lần build đầu.
+apply plugin: 'base'
+
+// Gộp kết quả kiểm thử của mọi phần vào một trang: build/bao-cao-kiem-thu/index.html
+def report = tasks.register('baoCaoKiemThu', TestReport) {
+    description = 'Gộp báo cáo kiểm thử của mọi phần.'
+    destinationDirectory = layout.buildDirectory.dir('bao-cao-kiem-thu')
+}
+
 subprojects {
     apply plugin: 'java'
 
@@ -12,10 +20,18 @@ subprojects {
         options.compilerArgs << '-Xlint:all,-options,-serial'
     }
 
-    tasks.withType(Test).configureEach {
+    def part = project.name
+    tasks.withType(Test).configureEach { task ->
         testLogging {
             events 'passed', 'failed', 'skipped'
             exceptionFormat = 'full'
         }
+        afterSuite { suite, result ->
+            if (suite.parent == null) {
+                println "==> $part: ${result.successfulTestCount}/${result.testCount} OK"
+            }
+        }
+        finalizedBy report
+        report.configure { testResults.from(task.binaryResultsDirectory) }
     }
 }

@@ -2,6 +2,7 @@ package canteen.api;
 
 import java.io.ByteArrayOutputStream;
 import java.math.BigInteger;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.text.Normalizer;
 import java.time.LocalDate;
@@ -35,6 +36,11 @@ public final class Codec {
             throw new IllegalArgumentException("Số phải nằm trong 0.." + SHORT_MAX + ": " + value);
         }
         return new byte[] {(byte) (value >> 8), (byte) value};
+    }
+
+    /** Mã thẻ dạng 8 byte như ghi trên thẻ. */
+    public static byte[] cardId(long number) {
+        return ByteBuffer.allocate(Commands.CARD_ID_LEN).putLong(number).array();
     }
 
     public static int u2(byte[] data, int offset) {

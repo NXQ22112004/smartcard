@@ -66,7 +66,7 @@ public final class PosView implements Views.Screen {
 
     @FXML
     private void initialize() {
-        gate.use(model, this::opened);
+        gate.askAlways(model, this::opened);
         gate.addAction(leave);
         leave.setId("leavePin");
         leave.setOnAction(e -> backToCart());

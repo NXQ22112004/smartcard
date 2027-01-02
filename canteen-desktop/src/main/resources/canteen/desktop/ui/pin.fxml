@@ -1,20 +1,21 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<?import canteen.desktop.ui.PinField?>
-<?import canteen.desktop.ui.PinPad?>
+<?import canteen.desktop.ui.PinGate?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 <VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="canteen.desktop.ui.PinView" styleClass="screen">
     <Label text="Nhập PIN" styleClass="title"/>
     <HBox spacing="32" styleClass="card">
-        <VBox spacing="10" prefWidth="300">
-            <Label text="PIN 6 số"/>
-            <PinField fx:id="pin" onAction="#confirm"/>
-            <Label fx:id="tries" styleClass="tries"/>
-            <Button text="Xác nhận" onAction="#confirm" styleClass="primary"/>
-            <Button fx:id="logout" text="Đăng xuất PIN" onAction="#logout"/>
-            <Label text="Sai 3 lần thì thẻ tự khóa. Bàn phím xáo vị trí mỗi lần mở để tránh nhìn trộm."
-                   wrapText="true" styleClass="hint"/>
+        <PinGate fx:id="gate"/>
+        <VBox fx:id="session" spacing="10" minWidth="256">
+            <Label text="Phiên PIN đang mở cho" styleClass="hint"/>
+            <Label fx:id="owner" styleClass="result-name"/>
+            <Button fx:id="logout" text="Đóng phiên PIN" onAction="#logout"/>
         </VBox>
-        <PinPad fx:id="pad"/>
+        <VBox spacing="10" maxWidth="340">
+            <Label fx:id="tries" styleClass="tries"/>
+            <Label text="Sai 3 lần liên tiếp thì thẻ tự khóa. Nhập đúng thì số lần về lại 3. Rút thẻ ra cắm lại không làm mới số lần thử."
+                   wrapText="true" styleClass="hint"/>
+            <Label text="Bàn phím đổi chỗ các số mỗi lần mở để người đứng sau khó nhìn trộm." wrapText="true" styleClass="hint"/>
+        </VBox>
     </HBox>
 </VBox>

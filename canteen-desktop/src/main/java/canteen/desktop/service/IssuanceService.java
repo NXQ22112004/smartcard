@@ -1,6 +1,7 @@
 package canteen.desktop.service;
 
 import canteen.api.CardOpException;
+import canteen.api.Codec;
 import canteen.api.Commands;
 import canteen.api.ProfileRecord;
 import canteen.desktop.data.AuditRepo;
@@ -13,7 +14,6 @@ import canteen.desktop.data.StudentRepo;
 import canteen.link.CardIssuer;
 import canteen.link.CardSession;
 import canteen.link.PinService;
-import java.nio.ByteBuffer;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -61,7 +61,7 @@ public final class IssuanceService {
             cards.start(id, profile.studentId(), keys.sealPuk(id, puk), profile.expiry());
             boolean written = false;
             try {
-                new CardIssuer(session).issue(cardIdBytes(id),
+                new CardIssuer(session).issue(Codec.cardId(id),
                         pin, puk, keys.publicKey(), profile, photo, key -> cards.saveKey(id, key));
                 written = true;
             } finally {
@@ -100,11 +100,6 @@ public final class IssuanceService {
     /** Mã thẻ = giờ phát hành đến giây + 3 số ngẫu nhiên, nhìn mã là biết phát hành lúc nào. */
     static long cardIdAt(LocalDateTime now, int suffix) {
         return Long.parseLong(now.format(STAMP)) * 1000 + suffix;
-    }
-
-    /** Mã thẻ dạng 8 byte như ghi trên thẻ. */
-    static byte[] cardIdBytes(long id) {
-        return ByteBuffer.allocate(Commands.CARD_ID_LEN).putLong(id).array();
     }
 
     private char[] randomDigits(int length) {

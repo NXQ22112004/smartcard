@@ -1,6 +1,7 @@
 package canteen.desktop.service;
 
 import canteen.api.CardOpException;
+import canteen.api.Codec;
 import canteen.api.Receipt;
 import canteen.api.WalletState;
 import canteen.desktop.data.AuditRepo;
@@ -8,14 +9,14 @@ import canteen.desktop.data.CardRepo;
 import canteen.desktop.data.CardRow;
 import canteen.desktop.data.DataException;
 import canteen.desktop.data.Database;
-import canteen.desktop.data.OrderRepo;
 import canteen.desktop.data.OrderRepo.Line;
+import canteen.desktop.data.OrderRepo;
 import canteen.desktop.data.SchoolKeys;
 import canteen.desktop.data.StaffRepo.Role;
 import canteen.desktop.data.StaffRepo.Staff;
 import canteen.desktop.data.TransactionRepo;
-import canteen.desktop.data.TxRow;
 import canteen.desktop.data.TxRow.Type;
+import canteen.desktop.data.TxRow;
 import canteen.link.CardSession;
 import canteen.link.WalletService;
 import java.time.LocalDate;
@@ -123,7 +124,7 @@ public final class MoneyService {
     private Receipt send(CardSession session, CardRow row, Type type, int amount, LocalDate today, int counter)
             throws CardOpException {
         WalletService card = new WalletService(session);
-        byte[] cardId = IssuanceService.cardIdBytes(row.cardId());
+        byte[] cardId = Codec.cardId(row.cardId());
         return type == Type.PAY ? card.pay(cardId, row.publicKey(), amount, today)
                 : card.topUp(cardId, row.publicKey(), amount, today, counter, keys.signer());
     }
@@ -143,7 +144,7 @@ public final class MoneyService {
         return session.exclusive(() -> {
             int counter = ledger.reconcile(session).wallet().counter();
             WalletService card = new WalletService(session);
-            card.setLimit(IssuanceService.cardIdBytes(id(session)), limit, counter, keys.signer());
+            card.setLimit(Codec.cardId(id(session)), limit, counter, keys.signer());
             WalletState now = card.state();
             cards.saveCounter(id(session), now.counter());
             access.audit().add(AuditRepo.Action.SET_LIMIT, id(session), "Hạn mức mới " + Money.text(limit));
@@ -152,6 +153,6 @@ public final class MoneyService {
     }
 
     private static long id(CardSession session) {
-        return Long.parseUnsignedLong(session.lastStatus().cardId(), 16);
+        return session.lastStatus().number();
     }
 }

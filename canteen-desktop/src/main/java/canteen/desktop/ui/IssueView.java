@@ -77,7 +77,7 @@ public final class IssueView implements Views.Screen {
 
     @FXML
     private void initialize() {
-        faculty.getItems().setAll("CNTT", "ATTT", "ĐTVT");
+        faculty.getItems().setAll(ProfileForm.FACULTIES);
         picker.setConverter(new StringConverter<>() {
             @Override
             public String toString(Student s) {
@@ -105,7 +105,7 @@ public final class IssueView implements Views.Screen {
             field.clear();
         }
         picker.setValue(null);
-        faculty.setValue("CNTT");
+        faculty.setValue(ProfileForm.FACULTIES.get(0));
         student.setSelected(true);
         expiry.setText(LocalDate.now().plusYears(4).format(ProfileForm.DATE));
         profile = null;

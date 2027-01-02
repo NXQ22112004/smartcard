@@ -16,7 +16,7 @@ import javax.crypto.spec.IvParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 import org.junit.Test;
 
-/** Đợt 2: dữ liệu trong EEPROM đã mã hóa, khóa chỉ mở được bằng PIN hoặc PUK. */
+/** Dữ liệu trong EEPROM đã mã hóa, khóa chỉ mở được bằng PIN hoặc PUK. */
 public class EncryptionTest extends AppletTestBase {
 
     private static final byte[] PHOTO = photo(500);

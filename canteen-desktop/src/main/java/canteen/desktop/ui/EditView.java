@@ -5,7 +5,6 @@ import canteen.desktop.service.ProfileForm;
 import java.time.LocalDate;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
-import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
@@ -16,11 +15,12 @@ public final class EditView implements Views.Screen {
     private final AppModel model;
     private ProfileRecord current;
 
+    @FXML private PinGate gate;
+    @FXML private Node form;
     @FXML private Label owner;
     @FXML private TextField className;
     @FXML private ComboBox<String> faculty;
     @FXML private TextField expiry;
-    @FXML private Button save;
 
     public EditView(AppModel model) {
         this.model = model;
@@ -28,29 +28,17 @@ public final class EditView implements Views.Screen {
 
     @FXML
     private void initialize() {
-        faculty.getItems().setAll("CNTT", "ATTT", "ĐTVT");
-        clear();
-        model.pinOpenProperty().addListener((o, was, open) -> {
-            if (!open) {
-                clear();
-            }
-        });
+        faculty.getItems().setAll(ProfileForm.FACULTIES);
+        gate.guard(model, form, found -> show(found.holder().profile()), this::clear);
     }
 
     private void clear() {
         current = null;
-        owner.setText("Mời chủ thẻ nhập PIN ở màn Nhập PIN trước");
+        owner.setText("");
         className.clear();
         faculty.setValue(null);
         faculty.getEditor().clear();
         expiry.clear();
-        lock(true);
-    }
-
-    private void lock(boolean locked) {
-        for (Node control : new Node[] {className, faculty, expiry, save}) {
-            control.setDisable(locked);
-        }
     }
 
     private void show(ProfileRecord p) {
@@ -59,7 +47,6 @@ public final class EditView implements Views.Screen {
         className.setText(p.className());
         faculty.setValue(p.faculty());
         expiry.setText(p.expiry().format(ProfileForm.DATE));
-        lock(false);
     }
 
     @FXML
@@ -85,13 +72,11 @@ public final class EditView implements Views.Screen {
 
     @Override
     public void shown() {
-        if (model.pinOpenProperty().get()) {
-            model.onCard(session -> model.backend().holders().read(session), holder -> show(holder.profile()));
-        }
+        gate.enter();
     }
 
     @Override
     public void hidden() {
-        clear();
+        gate.leave();
     }
 }

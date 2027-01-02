@@ -20,7 +20,7 @@ import java.time.LocalDate;
 import java.util.Arrays;
 import org.junit.Test;
 
-/** Đợt 2: thẻ chứng minh mình là thẻ thật; trường sửa hồ sơ bằng chữ ký; chủ thẻ tự sửa số điện thoại. */
+/** Thẻ chứng minh mình là thẻ thật; trường sửa hồ sơ bằng chữ ký; chủ thẻ tự sửa số điện thoại. */
 public class CardAuthTest extends AppletTestBase {
 
     private static final byte[] CHALLENGE = Codec.unhex("0F1E2D3C4B5A69788796A5B4C3D2E1F0");

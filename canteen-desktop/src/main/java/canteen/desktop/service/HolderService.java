@@ -58,7 +58,7 @@ public final class HolderService {
         ledger.reconcile(session);   // lệnh này làm counter tăng, phải khớp sổ trước đã
         ProfileService card = new ProfileService(session);
         card.update(profile, keys.signer());
-        cards.saveCounter(id(session.lastStatus()), session.lastStatus().counter() + 1);
+        cards.saveCounter(session.lastStatus().number(), session.lastStatus().counter() + 1);
         return saved(session, card, AuditRepo.Action.UPDATE_PROFILE, "Lớp " + profile.className() + ", khoa "
                 + profile.faculty() + ", hạn " + profile.expiry().format(ProfileForm.DATE));
     }
@@ -69,18 +69,14 @@ public final class HolderService {
         ProfileRecord now = card.readProfile();
         CardStatus status = session.status();
         saveToDatabase(status, now);
-        audit.add(action, id(status), detail);
+        audit.add(action, status.number(), detail);
         return now;
     }
 
     private void saveToDatabase(CardStatus status, ProfileRecord profile) {
         db.transaction(() -> {
             students.save(Student.of(profile));
-            cards.saveExpiry(id(status), profile.expiry());
+            cards.saveExpiry(status.number(), profile.expiry());
         });
-    }
-
-    private static long id(CardStatus status) {
-        return Long.parseUnsignedLong(status.cardId(), 16);
     }
 }

@@ -37,30 +37,33 @@
     </top>
 
     <left>
-        <VBox styleClass="nav" prefWidth="206" minWidth="206">
-            <VBox fx:id="adminNav" spacing="2">
-                <Label text="QUẢN TRỊ" styleClass="nav-title"/>
-                <ToggleButton fx:id="issueItem" text="Phát hành thẻ" userData="issue" toggleGroup="$nav" onAction="#open"/>
-                <ToggleButton text="Nạp tiền, hạn mức" userData="topup" toggleGroup="$nav" onAction="#open"/>
-                <ToggleButton text="Sửa hồ sơ" userData="edit" toggleGroup="$nav" onAction="#open"/>
-                <ToggleButton text="Mở khóa bằng PUK" userData="unblock" toggleGroup="$nav" onAction="#open"/>
-                <ToggleButton text="Quản lý thẻ" userData="cards" toggleGroup="$nav" onAction="#open"/>
-                <ToggleButton text="Thực đơn" userData="menu" toggleGroup="$nav" onAction="#open"/>
-                <ToggleButton text="Báo cáo" userData="report" toggleGroup="$nav" onAction="#open"/>
-                <ToggleButton text="Nhân viên" userData="staff" toggleGroup="$nav" onAction="#open"/>
-            </VBox>
-            <VBox fx:id="cashierNav" spacing="2">
-                <Label text="THU NGÂN" styleClass="nav-title"/>
-                <ToggleButton fx:id="posItem" text="Bán hàng" userData="pos" toggleGroup="$nav" onAction="#open"/>
-            </VBox>
-            <Label text="CHỦ THẺ" styleClass="nav-title"/>
-            <ToggleButton text="Nhập PIN" userData="pin" toggleGroup="$nav" onAction="#open"/>
-            <ToggleButton text="Ví của tôi" userData="kiosk" toggleGroup="$nav" onAction="#open"/>
-            <ToggleButton text="Hồ sơ trên thẻ" userData="profile" toggleGroup="$nav" onAction="#open"/>
-            <ToggleButton text="Đổi PIN" userData="change-pin" toggleGroup="$nav" onAction="#open"/>
-            <Label text="DEMO BẢO MẬT" styleClass="nav-title"/>
-            <ToggleButton text="Thử tấn công thẻ" userData="attack" toggleGroup="$nav" onAction="#open"/>
-            <Region VBox.vgrow="ALWAYS"/>
+        <VBox styleClass="nav" prefWidth="214" minWidth="214">
+            <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="plain" VBox.vgrow="ALWAYS">
+                <VBox spacing="2">
+                    <VBox fx:id="adminNav" spacing="2">
+                        <Label text="QUẢN TRỊ" styleClass="nav-title"/>
+                        <ToggleButton fx:id="issueItem" text="Phát hành thẻ" userData="issue" toggleGroup="$nav" onAction="#open"/>
+                        <ToggleButton text="Nạp tiền, hạn mức" userData="topup" toggleGroup="$nav" onAction="#open"/>
+                        <ToggleButton text="Sửa hồ sơ" userData="edit" toggleGroup="$nav" onAction="#open"/>
+                        <ToggleButton text="Mở khóa bằng PUK" userData="unblock" toggleGroup="$nav" onAction="#open"/>
+                        <ToggleButton text="Quản lý thẻ" userData="cards" toggleGroup="$nav" onAction="#open"/>
+                        <ToggleButton text="Thực đơn" userData="menu" toggleGroup="$nav" onAction="#open"/>
+                        <ToggleButton text="Báo cáo" userData="report" toggleGroup="$nav" onAction="#open"/>
+                        <ToggleButton text="Nhân viên" userData="staff" toggleGroup="$nav" onAction="#open"/>
+                    </VBox>
+                    <VBox fx:id="cashierNav" spacing="2">
+                        <Label text="THU NGÂN" styleClass="nav-title"/>
+                        <ToggleButton fx:id="posItem" text="Bán hàng" userData="pos" toggleGroup="$nav" onAction="#open"/>
+                    </VBox>
+                    <Label text="CHỦ THẺ" styleClass="nav-title"/>
+                    <ToggleButton text="Nhập PIN" userData="pin" toggleGroup="$nav" onAction="#open"/>
+                    <ToggleButton text="Ví của tôi" userData="wallet" toggleGroup="$nav" onAction="#open"/>
+                    <ToggleButton text="Hồ sơ trên thẻ" userData="profile" toggleGroup="$nav" onAction="#open"/>
+                    <ToggleButton text="Đổi PIN" userData="change-pin" toggleGroup="$nav" onAction="#open"/>
+                    <Label text="DEMO BẢO MẬT" styleClass="nav-title"/>
+                    <ToggleButton text="Thử tấn công thẻ" userData="attack" toggleGroup="$nav" onAction="#open"/>
+                </VBox>
+            </ScrollPane>
             <ToggleButton fx:id="loginItem" text="Nhân viên đăng nhập" userData="login" toggleGroup="$nav" onAction="#open"/>
             <Label fx:id="who" styleClass="nav-note"/>
             <Button fx:id="logoutButton" text="Đăng xuất" onAction="#logout" maxWidth="Infinity"/>

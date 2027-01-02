@@ -3,6 +3,7 @@ package canteen.desktop.service;
 import canteen.api.CardOpException;
 import canteen.api.CardState;
 import canteen.api.CardStatus;
+import canteen.api.Codec;
 import canteen.desktop.data.AuditRepo;
 import canteen.desktop.data.CardRepo;
 import canteen.desktop.data.CardRow;
@@ -34,7 +35,7 @@ public final class CardAuthService implements CardDesk.Gate {
             return new Verdict(Kind.TERMINATED, "Thẻ này đã bị vô hiệu vĩnh viễn");
         }
         try {
-            return check(session, Long.parseUnsignedLong(card.cardId(), 16));
+            return check(session, card.number());
         } catch (DataException e) {
             return new Verdict(Kind.UNCHECKED, "Chưa kiểm được thẻ vì CSDL lỗi. " + e.getMessage());
         }
@@ -45,7 +46,7 @@ public final class CardAuthService implements CardDesk.Gate {
         if (row == null || row.publicKey() == null) {
             return new Verdict(Kind.UNKNOWN, "Trường không cấp thẻ nào có mã " + Long.toUnsignedString(cardId));
         }
-        if (!CardAuthenticator.holdsKey(session, IssuanceService.cardIdBytes(cardId), row.publicKey())) {
+        if (!CardAuthenticator.holdsKey(session, Codec.cardId(cardId), row.publicKey())) {
             audit.add(AuditRepo.Action.FORGED_CARD, cardId, "Chữ ký của thẻ không khớp khóa công khai đã lưu");
             return new Verdict(Kind.FORGED, "Thẻ giả: mang mã " + cardId + " của " + row.fullName()
                     + " nhưng không có khóa riêng của thẻ thật");

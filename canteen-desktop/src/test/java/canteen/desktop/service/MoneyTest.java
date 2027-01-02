@@ -46,7 +46,7 @@ import javax.xml.parsers.DocumentBuilderFactory;
 import org.junit.Before;
 import org.junit.Test;
 
-/** Đợt 3: nạp tiền, bán hàng, đối soát, cấp lại thẻ, phân quyền, báo cáo. */
+/** Nạp tiền, bán hàng, đối soát, cấp lại thẻ, phân quyền, báo cáo. */
 public class MoneyTest extends BackendTestBase {
 
     private static final LocalDate TODAY = LocalDate.now();
@@ -133,7 +133,7 @@ public class MoneyTest extends BackendTestBase {
         IssuedCard card = issue("A", AN);
         topUp(100);
         Done out = buy(lunch());
-        byte[] id = IssuanceService.cardIdBytes(Long.parseLong(card.cardId()));
+        byte[] id = Codec.cardId(Long.parseLong(card.cardId()));
         try (Database db = new Database(config)) {
             byte[][] saved = db.query("SELECT nonce, signature FROM transactions WHERE id = ?",
                     r -> new byte[][] {r.getBytes(1), r.getBytes(2)}, out.transactionId()).get(0);
@@ -241,7 +241,7 @@ public class MoneyTest extends BackendTestBase {
         }, reply -> { });
         assertThrows(CardOpException.class, () -> buy(lunch()));
         enterPin();
-        byte[] id = IssuanceService.cardIdBytes(Long.parseLong(card.cardId()));
+        byte[] id = Codec.cardId(Long.parseLong(card.cardId()));
         desk.run(s -> new WalletService(s).pay(id, row(card).publicKey(), 15, TODAY));
         Ledger.Opened opened = openWallet();
         assertEquals("đơn 40 chưa hề trừ", Status.FAILED, opened.settled().get(0).status());
@@ -333,7 +333,7 @@ public class MoneyTest extends BackendTestBase {
     public void giaoDichLaDuocChepVaoSoVaBaoDong() throws Exception {
         IssuedCard card = issue("A", AN);
         topUp(100);
-        byte[] id = IssuanceService.cardIdBytes(Long.parseLong(card.cardId()));
+        byte[] id = Codec.cardId(Long.parseLong(card.cardId()));
         SchoolKeys stolen = SchoolKeys.open(config.folder(), config.keystorePassword());
         enterPin();
         desk.run(s -> new WalletService(s).topUp(id, row(card).publicKey(), 77, TODAY, 1, stolen.signer()));
@@ -354,7 +354,7 @@ public class MoneyTest extends BackendTestBase {
         assertTrue(openWallet().alerts().get(0).contains("trong sổ là 90.000 đ"));
         assertEquals(100, row(card).lastBalance());
 
-        byte[] id = IssuanceService.cardIdBytes(Long.parseLong(card.cardId()));
+        byte[] id = Codec.cardId(Long.parseLong(card.cardId()));
         SchoolKeys stolen = SchoolKeys.open(config.folder(), config.keystorePassword());
         sql("UPDATE transactions SET balance_after = 100 WHERE card_id = " + card.cardId());
         desk.run(s -> {
@@ -632,9 +632,9 @@ public class MoneyTest extends BackendTestBase {
                 backend.reports().weeklySpending(Long.parseLong(card.cardId()), wednesday, 3));
     }
 
-    /** CSDL tạo từ đợt 2 chưa có cột số dư: mở bằng bản mới là tự thêm, dữ liệu cũ còn nguyên. */
+    /** CSDL tạo từ bản chưa có ví tiền thì thiếu cột số dư: mở bằng bản mới là tự thêm, dữ liệu cũ còn nguyên. */
     @Test
-    public void moCsdlCuaDotHai() throws Exception {
+    public void moCsdlCuaBanChuaCoVi() throws Exception {
         IssuedCard card = issue("A", AN);
         for (String table : List.of("order_items", "orders", "menu_items", "transactions")) {
             sql("DROP TABLE " + table);

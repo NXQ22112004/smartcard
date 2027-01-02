@@ -254,9 +254,10 @@ public class DesktopFlowTest {
         return node instanceof Label label ? label.getText() : ((TextInputControl) node).getText();
     }
 
-    private String enterPin(String pin) throws Exception {
-        type("pin", pin);
-        return pressText("Xác nhận");
+    /** Nhập PIN ở khung dùng chung, màn nào cũng như nhau. */
+    private String gate(String pin) throws Exception {
+        type("gatePin", pin);
+        return press("gateConfirm");
     }
 
     private File photo() throws Exception {
@@ -268,162 +269,6 @@ public class DesktopFlowTest {
         File file = files.newFile("anh.png");
         ImageIO.write(image, "png", file);
         return file;
-    }
-
-    // ---- Kịch bản demo đợt 1 ----
-
-    @Test
-    public void kichBanDemoDot1() throws Exception {
-        insert("the-A");
-        assertEquals(CardState.BLANK, state());
-        String puk = issue(photo());
-        assertTrue("PUK 8 số", puk.matches("\\d{8}"));
-        assertEquals(CardState.ACTIVE, state());
-
-        // Rút ra cắm lại: chưa nhập PIN thì thẻ từ chối
-        press("ejectButton");
-        assertNull(state());
-        insert("the-A");
-        goTo("profile");
-        assertTrue(press("readButton").contains("6982"));
-        assertEquals("—", ((Label) find("fullName")).getText());
-
-        goTo("pin");
-        assertTrue(enterPin("123456").startsWith("PIN đúng"));
-        goTo("profile");
-        assertEquals("Nguyễn Văn An", ((Label) find("fullName")).getText());
-        assertEquals("22/11/2004", ((Label) find("birthDate")).getText());
-        assertEquals(120.0, ((ImageView) find("photo")).getImage().getWidth(), 0);
-
-        // Đổi PIN: PIN cũ bị từ chối, PIN mới dùng được
-        goTo("change-pin");
-        type("oldPin", "123456");
-        type("newPin", "654321");
-        type("again", "654321");
-        assertTrue(pressText("Đổi PIN").startsWith("Đã đổi PIN"));
-        goTo("pin");
-        assertTrue(enterPin("123456").contains("còn 2 lần"));
-        assertTrue(enterPin("654321").startsWith("PIN đúng"));
-
-        // Sai 3 lần thì khóa, mở lại bằng PUK
-        assertTrue(enterPin("000000").contains("còn 2 lần"));
-        assertTrue(enterPin("000000").contains("còn 1 lần"));
-        assertTrue(enterPin("000000").contains("hết lượt"));
-        assertEquals(CardState.PIN_BLOCKED, state());
-        assertTrue(enterPin("654321").contains("6983"));
-        goTo("unblock");
-        type("puk", puk);
-        type("newPin", "111222");
-        type("again", "111222");
-        assertTrue(pressText("Mở khóa").startsWith("Đã mở khóa"));
-        assertEquals(CardState.ACTIVE, state());
-        goTo("pin");
-        assertTrue(enterPin("111222").startsWith("PIN đúng"));
-
-        String log = ((TextArea) find("log")).getText();
-        for (String secret : new String[] {"36 35 34 33 32 31", "31 31 31 32 32 32", "30 30 30 30 30 30"}) {
-            assertFalse("nhật ký không lộ PIN", log.contains(secret));
-        }
-        assertTrue(log.contains("VERIFY_PIN") && log.contains("63 C2") && log.contains("69 83"));
-    }
-
-    // ---- Kịch bản demo đợt 2 ----
-
-    @Test
-    public void kichBanDemoDot2() throws Exception {
-        assertEquals("CSDL: H2 trong máy", text("database"));
-        insert("the-A");
-        String puk = issue(photo());
-        assertEquals("phát hành xong là thẻ thật", Verdict.Kind.GENUINE, verdict());
-
-        // Đọc trộm: không cần PIN nhưng chỉ thấy bản mã
-        goTo("attack");
-        press("steal");
-        String raw = text("raw");
-        assertTrue(raw, raw.contains("IV của hồ sơ") && raw.contains("Khối ảnh đầu tiên"));
-        assertFalse("không lộ mã SV", raw.contains("CT070244") || raw.contains("0912345678"));
-        assertTrue("đọc đúng cách thì phải có PIN", press("readNormally").contains("6982"));
-        goTo("pin");
-        enterPin("123456");
-        goTo("attack");
-        press("readNormally");
-        assertTrue(text("plain"), text("plain").contains("CT070244"));
-
-        // Đổi PIN xong dữ liệu vẫn đọc được, bản mã không đổi
-        press("steal");
-        String before = text("raw");
-        goTo("change-pin");
-        type("oldPin", "123456");
-        type("newPin", "654321");
-        type("again", "654321");
-        pressText("Đổi PIN");
-        goTo("attack");
-        press("steal");
-        assertEquals("đổi PIN không phải mã hóa lại hồ sơ", before, text("raw"));
-        goTo("pin");
-        enterPin("654321");
-        goTo("profile");
-        assertEquals("Nguyễn Văn An", text("fullName"));
-
-        // Chủ thẻ đổi SĐT, phòng quản lý sửa lớp và gia hạn
-        type("newPhone", "0355 998 877");
-        assertTrue(press("savePhone").startsWith("Đã đổi SĐT"));
-        assertEquals("0355998877", text("phone"));
-        goTo("edit");
-        assertEquals("Nguyễn Văn An · CT070244", text("owner"));
-        assertTrue(press("save").contains("Chưa có gì thay đổi"));
-        type("className", "AT19A");
-        String expiry = LocalDate.now().plusYears(5).format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
-        type("expiry", expiry);
-        assertTrue(press("save").startsWith("Thẻ đã kiểm chữ ký"));
-        goTo("profile");
-        assertEquals("AT19A", text("className"));
-        assertEquals(expiry, text("expiry"));
-
-        // Thẻ giả bị chặn, thẻ thật vẫn dùng được
-        goTo("attack");
-        assertTrue(press("forge").startsWith("Thẻ giả"));
-        assertEquals(Verdict.Kind.FORGED, verdict());
-        assertEquals("gia-1", fx(() -> ((ComboBox<?>) root.lookup("#cards")).getValue()));
-        goTo("pin");
-        assertTrue("đúng PIN của thẻ giả cũng không được nhận", enterPin("123456").startsWith("Thẻ giả"));
-        assertFalse(fx(() -> model.pinOpenProperty().get()));
-        insert("the-A");
-        assertEquals(Verdict.Kind.GENUINE, verdict());
-
-        // Khóa PIN rồi mở bằng PUK lấy từ CSDL
-        for (int i = 0; i < 3; i++) {
-            enterPin("000000");
-        }
-        goTo("unblock");
-        press("fetchPuk");
-        assertEquals(puk, text("puk"));
-        type("newPin", "111222");
-        type("again", "111222");
-        assertTrue(pressText("Mở khóa").startsWith("Đã mở khóa"));
-
-        // Báo mất
-        goTo("cards");
-        settle();
-        TableView<CardRow> table = find("table");
-        assertEquals(1, (int) fx(() -> table.getItems().size()));
-        fx(() -> {
-            table.getSelectionModel().select(0);
-            return null;
-        });
-        assertTrue(press("lost").contains("báo mất"));
-        assertEquals(Verdict.Kind.LOST, verdict());
-        assertEquals("bấm nhầm thì hoàn lại được ngay", "Đã tìm thấy", ((Button) find("lost")).getText());
-        assertTrue(press("lost").startsWith("Đã bỏ báo mất"));
-        assertEquals(Verdict.Kind.GENUINE, verdict());
-    }
-
-    // ---- Kịch bản demo đợt 3 ----
-
-    /** Nhập PIN ở ô dùng chung của Bán hàng và Nạp tiền. */
-    private String gate(String pin) throws Exception {
-        type("gatePin", pin);
-        return press("gateConfirm");
     }
 
     private void dish(String name) throws Exception {
@@ -456,8 +301,159 @@ public class DesktopFlowTest {
                 .distinct().collect(java.util.stream.Collectors.joining("|")));
     }
 
+    // ---- Ba kịch bản dài ----
+
     @Test
-    public void kichBanDemoDot3() throws Exception {
+    public void phatHanhDoiPinKhoaVaMoKhoa() throws Exception {
+        insert("the-A");
+        assertEquals(CardState.BLANK, state());
+        String puk = issue(photo());
+        assertTrue("PUK 8 số", puk.matches("\\d{8}"));
+        assertEquals(CardState.ACTIVE, state());
+
+        // Rút ra cắm lại: màn nào cũng đòi PIN trước khi hiện thông tin
+        press("ejectButton");
+        assertNull(state());
+        insert("the-A");
+        for (String screen : new String[] {"wallet", "profile", "edit", "topup", "pin"}) {
+            goTo(screen);
+            assertTrue(screen, shown("gate"));
+        }
+        goTo("profile");
+        assertFalse(shown("details"));
+        assertEquals("—", text("fullName"));
+
+        goTo("pin");
+        assertTrue(gate("123456").startsWith("PIN đúng"));
+        goTo("profile");
+        assertEquals("Nguyễn Văn An", ((Label) find("fullName")).getText());
+        assertEquals("22/11/2004", ((Label) find("birthDate")).getText());
+        assertEquals(120.0, ((ImageView) find("photo")).getImage().getWidth(), 0);
+        assertTrue(press("readButton").startsWith("Đã đọc hồ sơ và"));
+
+        // Đổi PIN: PIN cũ bị từ chối, PIN mới dùng được
+        goTo("change-pin");
+        type("oldPin", "123456");
+        type("newPin", "654321");
+        type("again", "654321");
+        assertTrue(pressText("Đổi PIN").startsWith("Đã đổi PIN"));
+        goTo("pin");
+        assertTrue(gate("123456").contains("còn 2 lần"));
+        assertTrue(gate("654321").startsWith("PIN đúng"));
+
+        // Sai 3 lần thì khóa, mở lại bằng PUK
+        assertTrue(gate("000000").contains("còn 2 lần"));
+        assertTrue(gate("000000").contains("còn 1 lần"));
+        assertTrue(gate("000000").contains("hết lượt"));
+        assertEquals(CardState.PIN_BLOCKED, state());
+        assertTrue(gate("654321").contains("6983"));
+        goTo("unblock");
+        type("puk", puk);
+        type("newPin", "111222");
+        type("again", "111222");
+        assertTrue(pressText("Mở khóa").startsWith("Đã mở khóa"));
+        assertEquals(CardState.ACTIVE, state());
+        goTo("pin");
+        assertTrue(gate("111222").startsWith("PIN đúng"));
+
+        String log = ((TextArea) find("log")).getText();
+        for (String secret : new String[] {"36 35 34 33 32 31", "31 31 31 32 32 32", "30 30 30 30 30 30"}) {
+            assertFalse("nhật ký không lộ PIN", log.contains(secret));
+        }
+        assertTrue(log.contains("VERIFY_PIN") && log.contains("63 C2") && log.contains("69 83"));
+    }
+
+    @Test
+    public void docTromTheGiaSuaHoSoVaBaoMat() throws Exception {
+        assertEquals("CSDL: H2 trong máy", text("database"));
+        insert("the-A");
+        String puk = issue(photo());
+        assertEquals("phát hành xong là thẻ thật", Verdict.Kind.GENUINE, verdict());
+
+        // Đọc trộm: không cần PIN nhưng chỉ thấy bản mã
+        goTo("attack");
+        press("steal");
+        String raw = text("raw");
+        assertTrue(raw, raw.contains("IV của hồ sơ") && raw.contains("Khối ảnh đầu tiên"));
+        assertFalse("không lộ mã SV", raw.contains("CT070244") || raw.contains("0912345678"));
+        assertTrue("đọc đúng cách thì phải có PIN", press("readNormally").contains("6982"));
+        goTo("pin");
+        gate("123456");
+        goTo("attack");
+        press("readNormally");
+        assertTrue(text("plain"), text("plain").contains("CT070244"));
+
+        // Đổi PIN xong dữ liệu vẫn đọc được, bản mã không đổi
+        press("steal");
+        String before = text("raw");
+        goTo("change-pin");
+        type("oldPin", "123456");
+        type("newPin", "654321");
+        type("again", "654321");
+        pressText("Đổi PIN");
+        goTo("attack");
+        press("steal");
+        assertEquals("đổi PIN không phải mã hóa lại hồ sơ", before, text("raw"));
+        goTo("pin");
+        gate("654321");
+        goTo("profile");
+        assertEquals("Nguyễn Văn An", text("fullName"));
+
+        // Chủ thẻ đổi SĐT, phòng quản lý sửa lớp và gia hạn
+        type("newPhone", "0355 998 877");
+        assertTrue(press("savePhone").startsWith("Đã đổi SĐT"));
+        assertEquals("0355998877", text("phone"));
+        goTo("edit");
+        assertEquals("Nguyễn Văn An · CT070244", text("owner"));
+        assertTrue(press("save").contains("Chưa có gì thay đổi"));
+        type("className", "AT19A");
+        String expiry = LocalDate.now().plusYears(5).format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+        type("expiry", expiry);
+        assertTrue(press("save").startsWith("Thẻ đã kiểm chữ ký"));
+        goTo("profile");
+        assertEquals("AT19A", text("className"));
+        assertEquals(expiry, text("expiry"));
+
+        // Thẻ giả bị chặn, thẻ thật vẫn dùng được
+        goTo("attack");
+        assertTrue(press("forge").startsWith("Thẻ giả"));
+        assertEquals(Verdict.Kind.FORGED, verdict());
+        assertEquals("gia-1", fx(() -> ((ComboBox<?>) root.lookup("#cards")).getValue()));
+        goTo("pin");
+        assertTrue("đúng PIN của thẻ giả cũng không được nhận", gate("123456").startsWith("Thẻ giả"));
+        assertFalse(fx(() -> model.pinOpenProperty().get()));
+        insert("the-A");
+        assertEquals(Verdict.Kind.GENUINE, verdict());
+
+        // Khóa PIN rồi mở bằng PUK lấy từ CSDL
+        for (int i = 0; i < 3; i++) {
+            gate("000000");
+        }
+        goTo("unblock");
+        press("fetchPuk");
+        assertEquals(puk, text("puk"));
+        type("newPin", "111222");
+        type("again", "111222");
+        assertTrue(pressText("Mở khóa").startsWith("Đã mở khóa"));
+
+        // Báo mất
+        goTo("cards");
+        settle();
+        TableView<CardRow> table = find("table");
+        assertEquals(1, (int) fx(() -> table.getItems().size()));
+        fx(() -> {
+            table.getSelectionModel().select(0);
+            return null;
+        });
+        assertTrue(press("lost").contains("báo mất"));
+        assertEquals(Verdict.Kind.LOST, verdict());
+        assertEquals("bấm nhầm thì hoàn lại được ngay", "Đã tìm thấy", ((Button) find("lost")).getText());
+        assertTrue(press("lost").startsWith("Đã bỏ báo mất"));
+        assertEquals(Verdict.Kind.GENUINE, verdict());
+    }
+
+    @Test
+    public void napTienBanHangXemViVaBaoCao() throws Exception {
         insert("the-A");
         goTo("topup");
         assertTrue(gate("123456").contains("chưa phát hành"));
@@ -514,11 +510,10 @@ public class DesktopFlowTest {
         // Chủ thẻ tự xem ví và hạ hạn mức
         press("logoutButton");
         insert("the-A");
-        goTo("kiosk");
-        assertTrue(shown("ask"));
-        goTo("pin");
-        enterPin("123456");
-        goTo("kiosk");
+        goTo("wallet");
+        assertFalse("chưa nhập PIN thì không thấy số dư", shown("details"));
+        gate("123456");
+        assertTrue("nhập PIN ngay tại màn này, không phải sang màn khác", shown("details"));
         assertEquals("160.000 đ", text("balance"));
         assertEquals("40.000 đ", text("spent"));
         assertEquals(2, (int) fx(() -> ((TableView<?>) root.lookup("#history")).getItems().size()));
@@ -676,7 +671,7 @@ public class DesktopFlowTest {
         insert("the-A");
         issue(null);
         goTo("pin");
-        enterPin("123456");
+        gate("123456");
         goTo("profile");
         assertEquals("Nguyễn Văn An", ((Label) find("fullName")).getText());
         press("ejectButton");
@@ -721,9 +716,9 @@ public class DesktopFlowTest {
         int port = host.port();
         host.close();
         goTo("pin");
-        assertTrue(enterPin("123456").contains("Mất kết nối"));
+        assertTrue(gate("123456").contains("Mất kết nối"));
         assertNull(state());
-        assertTrue("vẫn báo lỗi rõ ràng", enterPin("123456").length() > 0);
+        assertTrue("vẫn báo lỗi rõ ràng", gate("123456").length() > 0);
         host = new CardHost(port);
         host.create("the-A");
         assertTrue(pressText("Kết nối").startsWith("Đã nối"));
@@ -742,7 +737,7 @@ public class DesktopFlowTest {
     @Test
     public void moiManHinhDeuMoDuoc() throws Exception {
         for (String screen : new String[] {"issue", "topup", "edit", "unblock", "cards", "menu", "report", "staff", "pos",
-                "pin", "kiosk", "profile", "change-pin", "attack", "login"}) {
+                "pin", "wallet", "profile", "change-pin", "attack", "login"}) {
             goTo(screen);
             assertNotNull(find("content"));
         }

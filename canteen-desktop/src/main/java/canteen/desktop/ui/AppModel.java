@@ -278,7 +278,7 @@ public final class AppModel implements AutoCloseable {
 
     /** Sổ sách của một thẻ vừa đổi (báo mất chẳng hạn): đúng thẻ đang cắm thì kiểm lại luôn. */
     void recheckCard(long cardId, String message) {
-        if (status.get() == null || Long.parseUnsignedLong(status.get().cardId(), 16) != cardId) {
+        if (status.get() == null || status.get().number() != cardId) {
             say(message);
         } else {
             background(desk::connect, found -> cardChanged(found, message));

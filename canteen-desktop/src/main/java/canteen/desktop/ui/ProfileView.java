@@ -2,10 +2,11 @@ package canteen.desktop.ui;
 
 import canteen.api.ProfileRecord;
 import canteen.desktop.service.ProfileForm;
+import canteen.desktop.ui.PinGate.Customer;
 import canteen.link.ProfileService.CardHolder;
 import java.io.ByteArrayInputStream;
 import javafx.fxml.FXML;
-import javafx.scene.control.Button;
+import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.image.Image;
@@ -16,6 +17,8 @@ public final class ProfileView implements Views.Screen {
 
     private final AppModel model;
 
+    @FXML private PinGate gate;
+    @FXML private Node details;
     @FXML private ImageView photo;
     @FXML private Label noPhoto;
     @FXML private Label fullName;
@@ -27,7 +30,6 @@ public final class ProfileView implements Views.Screen {
     @FXML private Label type;
     @FXML private Label expiry;
     @FXML private TextField newPhone;
-    @FXML private Button savePhone;
 
     public ProfileView(AppModel model) {
         this.model = model;
@@ -35,15 +37,11 @@ public final class ProfileView implements Views.Screen {
 
     @FXML
     private void initialize() {
-        clear();
-        newPhone.disableProperty().bind(model.pinOpenProperty().not());
-        savePhone.disableProperty().bind(model.pinOpenProperty().not());
-        // Rút thẻ hoặc đóng phiên PIN thì thông tin cá nhân phải biến mất khỏi màn hình
-        model.pinOpenProperty().addListener((o, was, open) -> {
-            if (!open) {
-                clear();
-            }
-        });
+        gate.guard(model, details, this::open, this::clear);
+    }
+
+    private void open(Customer found) {
+        show(found.holder());
     }
 
     @FXML
@@ -88,6 +86,7 @@ public final class ProfileView implements Views.Screen {
         noPhoto.setVisible(!has);
     }
 
+    /** Thông tin cá nhân không được sót lại sau khi rút thẻ hoặc đóng phiên PIN. */
     private void clear() {
         for (Label field : new Label[] {fullName, studentId, birthDate, className, faculty, phone, type, expiry}) {
             field.setText("—");
@@ -98,16 +97,13 @@ public final class ProfileView implements Views.Screen {
         noPhoto.setVisible(true);
     }
 
-    /** Đã nhập PIN thì đọc luôn, khỏi phải bấm thêm. */
     @Override
     public void shown() {
-        if (model.pinOpenProperty().get()) {
-            read();
-        }
+        gate.enter();
     }
 
     @Override
     public void hidden() {
-        clear();
+        gate.leave();
     }
 }

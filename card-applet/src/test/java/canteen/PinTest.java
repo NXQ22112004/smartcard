@@ -9,7 +9,7 @@ import canteen.api.Command;
 import canteen.api.Commands;
 import org.junit.Test;
 
-/** Đợt 1: tạo, kiểm tra, đổi PIN, giới hạn số lần sai, mở khóa bằng PUK. */
+/** Tạo, kiểm tra, đổi PIN, giới hạn số lần sai, mở khóa bằng PUK. */
 public class PinTest extends AppletTestBase {
 
     private static Command change(String oldPin, String newPin) {

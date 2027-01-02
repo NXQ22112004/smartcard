@@ -80,7 +80,7 @@ public final class CardDesk implements AutoCloseable {
         }
         return guarded(() -> {
             new CardIssuer(session).terminate(school);
-            return Long.parseUnsignedLong(session.lastStatus().cardId(), 16);
+            return session.lastStatus().number();
         });
     }
 

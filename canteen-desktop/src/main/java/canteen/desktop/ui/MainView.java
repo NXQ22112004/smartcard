@@ -218,7 +218,7 @@ public final class MainView {
         state.setText(status.state().label());
         state.getStyleClass().add("state-" + status.state().name().toLowerCase(Locale.ROOT));
         detail.setText(status.state() == CardState.BLANK ? "Sẵn sàng phát hành"
-                : "Mã thẻ " + Long.parseUnsignedLong(status.cardId(), 16)
+                : "Mã thẻ " + status.number()
                 + "   ·   PIN còn " + status.pinTries() + " lượt   ·   PUK còn " + status.pukTries() + " lượt");
     }
 

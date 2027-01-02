@@ -95,7 +95,7 @@ public final class Ledger {
         WalletService card = new WalletService(session);
         WalletState wallet = card.state();
         List<WalletEntry> history = card.history();
-        long id = Long.parseUnsignedLong(session.status().cardId(), 16);
+        long id = session.status().number();
         CardRow row = cards.find(id).orElseThrow(() -> new DataException("Sổ không có thẻ " + id));
         if (wallet.counter() < row.lastCounter()) {
             String detail = "Counter trên thẻ là " + wallet.counter() + ", nhỏ hơn trong sổ là " + row.lastCounter();

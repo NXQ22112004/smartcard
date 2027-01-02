@@ -1,14 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?import canteen.desktop.ui.Bars?>
+<?import canteen.desktop.ui.PinGate?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
-<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="canteen.desktop.ui.KioskView" styleClass="screen">
+<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="canteen.desktop.ui.WalletView" styleClass="screen">
     <fx:define>
         <ToggleGroup fx:id="source"/>
     </fx:define>
     <Label text="Ví của tôi" styleClass="title"/>
-    <Label fx:id="ask" text="Mời bạn cắm thẻ và nhập PIN ở mục Nhập PIN trước." styleClass="hint"/>
-    <VBox fx:id="content" spacing="12">
+    <PinGate fx:id="gate" styleClass="card"/>
+    <VBox fx:id="details" spacing="12">
         <HBox spacing="14">
             <VBox styleClass="tile">
                 <Label text="Số dư" styleClass="hint"/>

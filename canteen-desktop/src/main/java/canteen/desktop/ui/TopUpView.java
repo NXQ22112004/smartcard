@@ -36,27 +36,22 @@ public final class TopUpView implements Views.Screen {
 
     @FXML
     private void initialize() {
-        gate.use(model, this::show);
-        for (Node box : new Node[] {gate, form, oldBox, receiptBox}) {
+        for (Node box : new Node[] {oldBox, receiptBox}) {
             box.managedProperty().bind(box.visibleProperty());
         }
-        model.pinOpenProperty().addListener((o, was, open) -> {
-            if (!open) {
-                askPin();
-            }
-        });
         receiptBox.setVisible(false);
-        askPin();
+        gate.guard(model, form, this::show, this::clear);
     }
 
-    private void askPin() {
-        form.setVisible(false);
-        gate.setVisible(true);
+    private void clear() {
+        for (Label field : new Label[] {owner, balance, oldBalance}) {
+            field.setText("");
+        }
+        amount.clear();
+        limit.clear();
     }
 
     private void show(Customer found) {
-        gate.setVisible(false);
-        form.setVisible(true);
         receiptBox.setVisible(false);
         owner.setText(found.holder().profile().fullName() + " · " + found.holder().profile().studentId());
         balance.setText("Số dư hiện tại: " + Money.text(found.wallet().balance()));
@@ -139,22 +134,14 @@ public final class TopUpView implements Views.Screen {
         receipt.print(model);
     }
 
-    /** Chủ thẻ vừa nhập PIN ở màn khác thì khỏi nhập lại. */
     @Override
     public void shown() {
-        gate.reset();
-        if (model.pinOpenProperty().get()) {
-            model.onCard(session -> PinGate.read(model, session), found -> {
-                PinGate.tell(model, found.ledger(), "");
-                show(found);
-            });
-        }
+        gate.enter();
     }
 
     @Override
     public void hidden() {
-        gate.reset();
-        askPin();
+        gate.leave();
         receiptBox.setVisible(false);
         receipt.clear();
     }
