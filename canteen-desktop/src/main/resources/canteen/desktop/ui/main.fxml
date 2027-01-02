@@ -71,7 +71,7 @@
     </left>
 
     <center>
-        <SplitPane orientation="VERTICAL" dividerPositions="0.72">
+        <SplitPane fx:id="split" orientation="VERTICAL">
             <VBox styleClass="work">
                 <Label fx:id="notice" maxWidth="Infinity" wrapText="true" minHeight="-Infinity"/>
                 <ScrollPane fitToWidth="true" VBox.vgrow="ALWAYS" styleClass="plain">

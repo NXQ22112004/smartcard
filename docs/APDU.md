@@ -21,36 +21,34 @@ Test `ContractTest` so mã lệnh trong file này với code, lệch là báo l�
 
 ## 2. Bảng lệnh
 
-Mọi lệnh trong bảng đều đã chạy. Cột "Có từ" cho biết lệnh làm ở đợt nào.
-
-| INS | Lệnh | Có từ | Điều kiện | Gửi | Nhận |
-|---|---|---|---|---|---|
-| `10` | GET_STATUS | Nền | luôn được | – | 17 byte, xem mục 3 |
-| `11` | ISSUE_INIT | Nền | thẻ trắng | cardId 8 · PIN 6 · PUK 8 | – |
-| `12` | SET_SCHOOL_KEY | Nền | thẻ trắng, đã INIT | modulus 128 · số mũ 1–4 | – |
-| `13` | GET_PUBLIC_KEY | Nền | đã INIT | – | modulus 128 · số mũ |
-| `14` | ISSUE_FINISH | Nền | thẻ trắng, đủ các bước | – | – |
-| `F0` | TERMINATE | Nền | đã phát hành | chữ ký trường 128 | – |
-| `20` | VERIFY_PIN | Đợt 1 | hoạt động | PIN 6 | – |
-| `21` | CHANGE_PIN | Đợt 1 | hoạt động | PIN cũ 6 · PIN mới 6 | – |
-| `22` | UNBLOCK_PIN | Đợt 1 | hoạt động hoặc khóa PIN | PUK 8 · PIN mới 6 | – |
-| `23` | LOGOUT | Đợt 1 | hoạt động | – | – |
-| `30` | WRITE_DATA P1=`01` | Đợt 1 | thẻ trắng, vừa INIT | hồ sơ 112 | – |
-| `30` | WRITE_DATA P1=`02`, P2=khối 0–34 | Đợt 1 | thẻ trắng, vừa INIT, ghi lần lượt từ khối 0 | ảnh ≤ 240, chia hết cho 16 | – |
-| `30` | WRITE_DATA P1=`03` | Đợt 1 | thẻ trắng, đã ghi đủ khối | tổng độ dài ảnh 2 | – |
-| `31` | READ_DATA P1=`01` | Đợt 1 | đã nhập PIN | – | hồ sơ 112 |
-| `31` | READ_DATA P1=`02`, P2=khối | Đợt 1 | đã nhập PIN | – | ảnh ≤ 240 |
-| `30` | WRITE_DATA P1=`01` | Đợt 2 | hoạt động, đã nhập PIN | hồ sơ 112 · chữ ký trường 128 | –, counter tăng 1 |
-| `32` | SET_PHONE | Đợt 2 | đã nhập PIN | SĐT 10 chữ số | – |
-| `F1` | READ_RAW P1=`01` | Đợt 2 | hoạt động, **không cần PIN** | – | IV 16 · hồ sơ mã hóa 112 |
-| `F1` | READ_RAW P1=`02`, P2=khối | Đợt 2 | như trên | – | khối ảnh mã hóa ≤ 240 |
-| `F1` | READ_RAW P1=`03` | **Đợt 3** | như trên | – | IV 16 · ví mã hóa 16 · lịch sử mã hóa 160 |
-| `50` | INTERNAL_AUTH | Đợt 2 | hoạt động hoặc khóa PIN | số ngẫu nhiên 16 | chữ ký thẻ 128 |
-| `40` | GET_BALANCE | **Đợt 3** | đã nhập PIN | – | số dư 2 · đã chi hôm nay 2 · hạn mức 2 · ngày gần nhất 2 · counter 2 |
-| `41` | TOPUP | **Đợt 3** | đã nhập PIN | tiền 2 · ngày 2 · counter 2 · nonce 8 · chữ ký trường 128 | số dư 2 · counter 2 · chữ ký thẻ 128 |
-| `42` | PAY | **Đợt 3** | đã nhập PIN | tiền 2 · ngày 2 · nonce 8 | số dư 2 · counter 2 · chữ ký thẻ 128 |
-| `43` | GET_HISTORY | **Đợt 3** | đã nhập PIN | – | tối đa 10 bản ghi × 16, mới nhất đứng trước |
-| `44` | SET_LIMIT | **Đợt 3** | đã nhập PIN | hạn mức 2 (nâng thì thêm chữ ký trường 128) | –, có chữ ký thì counter tăng 1 |
+| INS | Lệnh | Điều kiện | Gửi | Nhận |
+|---|---|---|---|---|
+| `10` | GET_STATUS | luôn được | – | 17 byte, xem mục 3 |
+| `11` | ISSUE_INIT | thẻ trắng | cardId 8 · PIN 6 · PUK 8 | – |
+| `12` | SET_SCHOOL_KEY | thẻ trắng, đã INIT | modulus 128 · số mũ 1–4 | – |
+| `13` | GET_PUBLIC_KEY | đã INIT | – | modulus 128 · số mũ |
+| `14` | ISSUE_FINISH | thẻ trắng, đủ các bước | – | – |
+| `F0` | TERMINATE | đã phát hành | chữ ký trường 128 | – |
+| `20` | VERIFY_PIN | hoạt động | PIN 6 | – |
+| `21` | CHANGE_PIN | hoạt động | PIN cũ 6 · PIN mới 6 | – |
+| `22` | UNBLOCK_PIN | hoạt động hoặc khóa PIN | PUK 8 · PIN mới 6 | – |
+| `23` | LOGOUT | hoạt động | – | – |
+| `30` | WRITE_DATA P1=`01` | thẻ trắng, vừa INIT | hồ sơ 112 | – |
+| `30` | WRITE_DATA P1=`02`, P2=khối 0–34 | thẻ trắng, vừa INIT, ghi lần lượt từ khối 0 | ảnh ≤ 240, chia hết cho 16 | – |
+| `30` | WRITE_DATA P1=`03` | thẻ trắng, đã ghi đủ khối | tổng độ dài ảnh 2 | – |
+| `31` | READ_DATA P1=`01` | đã nhập PIN | – | hồ sơ 112 |
+| `31` | READ_DATA P1=`02`, P2=khối | đã nhập PIN | – | ảnh ≤ 240 |
+| `30` | WRITE_DATA P1=`01` | hoạt động, đã nhập PIN | hồ sơ 112 · chữ ký trường 128 | –, counter tăng 1 |
+| `32` | SET_PHONE | đã nhập PIN | SĐT 10 chữ số | – |
+| `F1` | READ_RAW P1=`01` | hoạt động, **không cần PIN** | – | IV 16 · hồ sơ mã hóa 112 |
+| `F1` | READ_RAW P1=`02`, P2=khối | như trên | – | khối ảnh mã hóa ≤ 240 |
+| `F1` | READ_RAW P1=`03` | như trên | – | IV 16 · ví mã hóa 16 · lịch sử mã hóa 160 |
+| `50` | INTERNAL_AUTH | hoạt động hoặc khóa PIN | số ngẫu nhiên 16 | chữ ký thẻ 128 |
+| `40` | GET_BALANCE | đã nhập PIN | – | số dư 2 · đã chi hôm nay 2 · hạn mức 2 · ngày gần nhất 2 · counter 2 |
+| `41` | TOPUP | đã nhập PIN | tiền 2 · ngày 2 · counter 2 · nonce 8 · chữ ký trường 128 | số dư 2 · counter 2 · chữ ký thẻ 128 |
+| `42` | PAY | đã nhập PIN | tiền 2 · ngày 2 · nonce 8 | số dư 2 · counter 2 · chữ ký thẻ 128 |
+| `43` | GET_HISTORY | đã nhập PIN | – | tối đa 10 bản ghi × 16, mới nhất đứng trước |
+| `44` | SET_LIMIT | đã nhập PIN | hạn mức 2 (nâng thì thêm chữ ký trường 128) | –, có chữ ký thì counter tăng 1 |
 
 **READ_RAW chỉ để demo** rằng đọc trộm EEPROM chỉ thấy dữ liệu đã mã hóa. Lệnh không bao giờ trả salt và khóa đã
 bọc, vì có hai thứ đó là dò được PIN. Nạp lên thẻ thật thì đổi `DEMO` trong applet thành `false`.
@@ -196,12 +194,14 @@ Không khớp là thẻ giả, phần mềm không gửi thêm lệnh nào.
 
 ## 9. Lịch sử phiên bản
 
+Thẻ nạp applet phiên bản cũ phải nạp lại applet rồi phát hành lại, phần mềm sẽ báo.
+
 | Phiên bản | Thay đổi |
 |---|---|
-| 1.0 (`10`) | phần nền: vòng đời thẻ, phát hành, vô hiệu |
-| 1.1 (`11`) | đợt 1: PIN, PUK, ghi/đọc hồ sơ và ảnh; phát hành bắt buộc có hồ sơ |
-| 1.2 (`12`) | đợt 2: mã hóa AES, INTERNAL_AUTH, sửa hồ sơ có chữ ký trường, SET_PHONE, READ_RAW |
-| 1.3 (`13`) | đợt 3: ví tiền, nạp, thanh toán, lịch sử, hạn mức; READ_RAW thêm P1=`03` |
+| 1.0 (`10`) | vòng đời thẻ, phát hành, vô hiệu |
+| 1.1 (`11`) | PIN, PUK, ghi/đọc hồ sơ và ảnh; phát hành bắt buộc có hồ sơ |
+| 1.2 (`12`) | mã hóa AES, INTERNAL_AUTH, sửa hồ sơ có chữ ký trường, SET_PHONE, READ_RAW |
+| 1.3 (`13`) | ví tiền, nạp, thanh toán, lịch sử, hạn mức; READ_RAW thêm P1=`03` |
 
 ## 10. Phần học từ dự án MarketCard
 

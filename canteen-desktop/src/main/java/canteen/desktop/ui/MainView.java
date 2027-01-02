@@ -20,6 +20,7 @@ import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressIndicator;
+import javafx.scene.control.SplitPane;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
@@ -56,6 +57,7 @@ public final class MainView {
     @FXML private ToggleButton posItem;
     @FXML private Label who;
     @FXML private Button logoutButton;
+    @FXML private SplitPane split;
     @FXML private TextArea log;
     @FXML private CheckBox fullLog;
 
@@ -87,6 +89,10 @@ public final class MainView {
         model.noticeProperty().addListener((o, was, now) -> showNotice(now));
         showNotice(model.noticeProperty().get());
         model.desk().log().addListener(line -> Platform.runLater(() -> append(line)));
+
+        // Màn hình thấp thì nhật ký nhường chỗ cho phần làm việc, nhưng không bao giờ mất hẳn
+        split.heightProperty().addListener((o, was, now) ->
+                split.setDividerPositions(1 - Math.max(120, Math.min(200, now.doubleValue() - 500)) / now.doubleValue()));
 
         // Không cho bỏ chọn mục đang mở
         nav.selectedToggleProperty().addListener((o, was, now) -> {
